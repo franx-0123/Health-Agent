@@ -349,7 +349,16 @@ $('#drawer-body').addEventListener('click', (e) => {
   const b = e.target.closest('[data-action]'); if (!b) return;
   if (b.dataset.action === 'ingest') {
     api(`/api/admin/queue/${state.selected.id}/ingest`, { method: 'POST', body: '{}' })
-      .then(() => { toast('已触发 worker-ingest', 'good'); closeDrawer(); setTimeout(loadReview, 1200); })
+      .then((r) => {
+        if (r?.ok === false) {
+          toast(`入库失败：${r.error || 'worker 执行失败'}`, 'bad');
+          const id = state.selected.id;
+          closeDrawer();
+          setTimeout(() => { loadReview(); openDrawer(id); }, 800);
+          return;
+        }
+        toast('已触发 worker-ingest', 'good'); closeDrawer(); setTimeout(loadReview, 1200);
+      })
       .catch((err) => toast(err.message, 'bad'));
     return;
   }
