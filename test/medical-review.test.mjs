@@ -24,3 +24,15 @@ test('健康库候选必须先医学审核再 approve', async () => {
   s.decide(c.id, { action: 'approve', form: 'merge', targetPage: 'p1' });
   assert.equal(s.get(c.id).status, 'approved');
 });
+
+test('failed 候选只能驳回，不能在页面误点 approve', async () => {
+  const s = svc();
+  const c = await s.submit({ url: 'https://example.com/x', title: '失败样', text: '一段外部内容。', targetKb: 'health' });
+  const v = s.store.candidates();
+  v.items.find((x) => x.id === c.id).status = 'failed';
+  v.items.find((x) => x.id === c.id).ingest_error = '错误：素材 privacy=personal，不允许并入页面';
+  s.store.saveCandidates(v);
+  assert.throws(() => s.decide(c.id, { action: 'approve', form: 'merge', targetPage: 'p1' }), /failed candidate/);
+  s.decide(c.id, { action: 'reject', reason: '隐私内容，关闭' });
+  assert.equal(s.get(c.id).status, 'rejected');
+});
