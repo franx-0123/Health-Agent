@@ -1,0 +1,23 @@
+[Unit]
+Description=Health Agent (read-only serving + review queue + DSH)
+After=network.target
+
+[Service]
+Type=simple
+# 目录保留历史名 /opt/jwiki-answer-agent，避免迁移时断掉路径；只统一工程/服务名。
+WorkingDirectory=/opt/jwiki-answer-agent
+Environment=HOST=0.0.0.0
+Environment=PORT=8787
+Environment=JWIKI_KB=/opt/health-kb
+Environment=INGEST_ENABLED=1
+Environment=DSH_BIN=/usr/local/bin/dsh
+Environment=DSH_PROFILE=headless
+EnvironmentFile=/etc/health-agent.env
+ExecStart=/usr/local/bin/node /opt/jwiki-answer-agent/src/server.mjs
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

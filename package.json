@@ -1,0 +1,19 @@
+{
+  "name": "health-agent",
+  "displayName": "Health Agent",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Health Agent 多入口问答、健康知识库与外部内容治理",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "mcp": "node src/mcp-gateway.mjs",
+    "test": "node --test test/*.test.mjs",
+    "eval:recall": "node scripts/eval-recall.mjs",
+    "eval:gate": "node scripts/eval-gate.mjs",
+    "check": "node scripts/check-syntax.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,21 @@
+# Remote DSH headless profile provider: Volcengine Ark (OpenAI-compatible coding endpoint).
+# Credential is resolved from ARK_API_KEY at request time; no secret is stored here.
+- id: llm-pi-ai
+  name: "@deepseek-ai/dsh-llm-pi-ai"
+  config:
+    providers:
+      ark:
+        displayName: Volcengine Ark
+        apiKeyEnv: ARK_API_KEY
+        api: openai-completions
+        baseURL: https://ark.cn-beijing.volces.com/api/coding/v3
+        models:
+          - id: glm-5.3-flash
+            name: GLM-5.3-Flash
+            contextWindow: 1000000
+            maxTokens: 131072
+            input: [text]
+- id: agent-default-model
+  config:
+    provider: ark
+    model: glm-5.3-flash

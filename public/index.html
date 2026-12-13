@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f6f4" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="stylesheet" href="/styles.css" />
+  <title>Health Agent</title>
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="tab-chat" viewBox="0 0 24 24"><path d="M4 5.5h16v10.5H9l-5 4V5.5z"/></symbol>
+    <symbol id="tab-doc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+    <symbol id="tab-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="tab-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-3.5 4-5 7-5s5.5 1.5 7 5"/></symbol>
+  </svg>
+  <div class="app">
+    <header class="app-head">
+      <div class="head-spacer"></div>
+      <div class="agent">
+        <div class="agent-avatar"><span>H</span></div>
+        <div class="agent-name">Health Agent</div>
+      </div>
+      <button id="new-chat" class="create-btn">创建</button>
+    </header>
+
+    <main class="screen">
+      <section id="view-ask" class="view">
+        <div id="must-banner" class="must-banner hidden"><span>当前使用的是初始密码，建议先修改。</span><button id="banner-password">去修改</button></div>
+        <div id="chat" class="chat">
+          <div class="welcome">
+            <h1>猜你想要</h1>
+            <p>关心的事，我会替你留意着</p>
+            <div class="topic-list">
+              <button class="topic" data-q="高血压对血管有什么影响"><span class="topic-icon">❤️</span><span class="topic-body"><b>高血压对血管的影响</b><small>机制、血管内皮与斑块</small></span><span class="topic-plus">+</span></button>
+              <button class="topic" data-q="胰岛素抵抗和血糖有什么关系"><span class="topic-icon">🩸</span><span class="topic-body"><b>胰岛素抵抗与血糖</b><small>血糖、胰岛素与代谢</small></span><span class="topic-plus">+</span></button>
+              <button class="topic" data-q="尿酸高与痛风怎么饮食"><span class="topic-icon">🦶</span><span class="topic-body"><b>尿酸高与痛风</b><small>饮食、嘌呤与发作</small></span><span class="topic-plus">+</span></button>
+              <button class="topic" data-q="睡眠不好和昼夜节律有什么关系"><span class="topic-icon">🌙</span><span class="topic-body"><b>睡眠与昼夜节律</b><small>光照、皮质醇与修复</small></span><span class="topic-plus">+</span></button>
+            </div>
+          </div>
+        </div>
+        <form id="ask-form" class="composer">
+          <div class="composer-pill">
+            <textarea id="question" rows="1" placeholder="给 Health Agent 发消息…"></textarea>
+            <button type="submit" class="send" aria-label="发送">↑</button>
+          </div>
+          <div class="mode-row">
+            <label class="kb-pick"><select id="kb-select" aria-label="知识库"><option value="primary">默认知识库</option></select></label>
+            <label class="toggle"><input type="checkbox" id="deep" /><span>深度生成</span></label>
+            <label class="toggle"><input type="checkbox" id="manualExternal" /><span>查外部</span></label>
+          </div>
+        </form>
+        <p class="disclaimer">Health Agent · AI 生成可能有误，请核对引用；不替代医生</p>
+      </section>
+
+      <section id="view-review" class="view hidden">
+        <div class="page-title"><h1>帮你审核</h1><p>外部内容先审后入库</p></div>
+        <div class="actions"><button id="refresh-queue" class="soft">刷新</button><button id="open-submit" class="solid">提交线索</button></div>
+        <div class="stats" id="review-kpis"></div>
+        <div class="filterbar">
+          <div class="seg" id="queue-filter">
+            <button class="active" data-status="pending_human">待审</button>
+            <button data-status="approved">已通过</button>
+            <button data-status="published">已入库</button>
+            <button data-status="failed">失败</button>
+            <button data-status="rejected">已驳回</button>
+          </div>
+          <input id="queue-search" placeholder="搜索标题或来源" />
+        </div>
+        <div id="queue" class="queue"></div>
+        <div id="queue-empty" class="empty hidden">这里还没有内容。</div>
+      </section>
+
+      <section id="view-dashboard" class="view hidden">
+        <div class="page-title"><h1>帮你跟进</h1><p>检索、拒答和队列情况</p></div>
+        <div class="stats" id="dash-kpis"></div>
+        <div class="block"><h3>待审队列</h3><div id="queue-bars" class="bars"></div></div>
+        <div class="block"><h3>高频问题</h3><div id="top-questions" class="rows"></div></div>
+        <div class="block"><h3>最近问答</h3><div id="recent" class="rows"></div></div>
+      </section>
+
+      <section id="view-status" class="view hidden">
+        <div class="page-title"><h1>我的</h1><p>账号、知识库与边界</p></div>
+        <div class="block">
+          <div class="account"><div class="avatar big" id="account-avatar">管</div><div><b id="account-name">—</b><p id="account-username">—</p></div></div>
+          <div class="actions"><button id="change-password" class="soft">修改密码</button><button id="logout" class="soft danger">退出登录</button></div>
+        </div>
+        <div class="block" id="members-block">
+          <h3>成员</h3>
+          <div id="member-list" class="members"></div>
+          <div class="member-form">
+            <input id="member-username" placeholder="账号，如 zhangsan" />
+            <input id="member-name" placeholder="姓名" />
+            <select id="member-role"><option value="user">普通用户</option><option value="reviewer">审核员</option><option value="medical_reviewer">医学审核</option><option value="admin">管理员</option></select>
+            <input id="member-password" type="text" placeholder="初始密码（至少 8 位）" />
+            <button id="member-create" class="solid">添加</button>
+          </div>
+          <p class="muted" id="member-hint">新成员首次登录后需修改密码。</p>
+        </div>
+        <div class="block"><h3>知识库</h3><div id="kb-status" class="mini-stats"></div></div>
+        <div class="block"><h3>边界</h3><div id="boundary-list" class="rows"></div></div>
+        <div class="hidden"><span id="avatar"></span><span id="user-name"></span><span id="user-role"></span><span id="view-title"></span><span id="view-subtitle"></span><span id="nav-badge"></span></div>
+      </section>
+    </main>
+
+    <nav class="tabbar">
+      <button class="tab active" data-view="ask" aria-label="问答"><span class="tab-icon"><svg><use href="#tab-chat"/></svg></span></button>
+      <button class="tab" data-view="review" aria-label="审核"><span class="tab-icon"><svg><use href="#tab-doc"/></svg></span><em id="nav-badge-mobile"></em></button>
+      <button class="tab" data-view="dashboard" aria-label="看板"><span class="tab-icon"><svg><use href="#tab-chart"/></svg></span></button>
+      <button class="tab" data-view="status" aria-label="我的"><span class="tab-icon"><svg><use href="#tab-user"/></svg></span></button>
+    </nav>
+  </div>
+
+  <div id="backdrop" class="backdrop hidden"></div>
+  <aside id="drawer" class="drawer hidden">
+    <div class="drawer-head"><h2 id="drawer-title">候选详情</h2><button id="drawer-close" class="icon" aria-label="关闭">×</button></div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-head"><h2>提交外部线索</h2><button id="modal-close" class="icon" aria-label="关闭">×</button></div>
+    <div class="modal-body">
+      <label>自动检索</label>
+      <div class="inline"><input id="ext-query" placeholder="例如：高血压 生活方式 指南" /><button id="ext-search" class="soft">联网搜索</button><button id="ext-auto" class="solid">自动入待审</button></div>
+      <div id="ext-results" class="search-results"></div>
+      <label>链接</label>
+      <div class="inline"><input id="ext-url" placeholder="https://…" /><button id="fetch-url" class="soft">抓取</button></div>
+      <label>标题</label><input id="ext-title" placeholder="来源标题" />
+      <label>发布日期</label><input id="ext-date" type="date" />
+      <label>正文</label><textarea id="ext-text" rows="6" placeholder="粘贴正文，至少 10 字"></textarea>
+      <div class="actions"><button id="modal-cancel" class="soft">取消</button><button id="ext-submit" class="solid">提交待审</button></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

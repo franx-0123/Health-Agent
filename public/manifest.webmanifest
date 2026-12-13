@@ -1,0 +1,17 @@
+{
+  "name": "Health Agent",
+  "short_name": "Health Agent",
+  "description": "Health Agent 健康知识问答与外部内容审核",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f6f4",
+  "theme_color": "#f6f6f4",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "health-agent-app-shell",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Health Agent native shell (Capacitor) reusing ../public",
+  "scripts": {
+    "sync": "cap sync",
+    "add:android": "cap add android",
+    "add:ios": "cap add ios",
+    "open:android": "cap open android",
+    "open:ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  }
+}

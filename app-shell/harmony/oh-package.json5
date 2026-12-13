@@ -1,0 +1,11 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "healthagent",
+  "version": "1.0.0",
+  "description": "Health Agent HarmonyOS shell",
+  "dependencies": {},
+  "devDependencies": {
+    "@ohos/hvigor": "5.0.0",
+    "@ohos/hvigor-ohos-plugin": "5.0.0"
+  }
+}

@@ -1,0 +1,82 @@
+name: iOS Build (macOS runner)
+
+# 用途：Windows 本地无法跑 Xcode 时，把 iOS 构建/签名放到 GitHub 托管的 macOS runner。
+# 前置：仓库推到 GitHub；在 Settings > Secrets and variables > Actions 配置：
+#   IOS_CERT_P12_BASE64       Apple Distribution .p12 的 base64
+#   IOS_CERT_PASSWORD         .p12 密码
+#   IOS_PROVISIONING_PROFILE  .mobileprovision 的 base64
+#   IOS_TEAM_ID               Apple Team ID
+#   IOS_BUNDLE_ID             com.healthagent.app
+# 证书/描述文件只放 Secrets，不要提交到仓库。
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install JS deps
+        working-directory: app-shell
+        run: npm ci
+      - name: Sync Capacitor
+        working-directory: app-shell
+        run: npx cap sync ios
+      - name: Install CocoaPods
+        working-directory: app-shell/ios/App
+        run: pod install
+      - name: Import signing assets
+        env:
+          CERT_B64: ${{ secrets.IOS_CERT_P12_BASE64 }}
+          CERT_PASS: ${{ secrets.IOS_CERT_PASSWORD }}
+          PROFILE_B64: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN="$RUNNER_TEMP/healthagent.keychain-db"
+          security create-keychain -p "$CERT_PASS" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$CERT_PASS" "$KEYCHAIN"
+          echo "$CERT_B64" | base64 -D > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$CERT_PASS" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -k "$CERT_PASS" "$KEYCHAIN"
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          echo "$PROFILE_B64" | base64 -D > "$HOME/Library/MobileDevice/Provisioning Profiles/healthagent.mobileprovision"
+      - name: Archive
+        working-directory: app-shell/ios/App
+        env:
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
+        run: |
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -archivePath "$RUNNER_TEMP/HealthAgent.xcarchive" archive \
+            CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="$IOS_TEAM_ID" \
+            PRODUCT_BUNDLE_IDENTIFIER="$IOS_BUNDLE_ID"
+      - name: Export IPA
+        working-directory: app-shell/ios/App
+        env:
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store</string>
+            <key>teamID</key><string>$IOS_TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>provisioningProfiles</key>
+            <dict><key>$IOS_BUNDLE_ID</key><string>healthagent</string></dict>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/HealthAgent.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HealthAgent-iOS
+          path: ${{ runner.temp }}/ipa
+          if-no-files-found: error

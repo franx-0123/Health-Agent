@@ -1,0 +1,41 @@
+name: iOS Unsigned Build (macOS runner)
+
+# 无 Apple 证书时的兜底：产出模拟器 .app / 未签名 xcarchive。
+# 这不是可安装到真实 iPhone 的 IPA；真机安装/上架必须有 Apple 证书和 Provisioning Profile。
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios-unsigned:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install JS deps
+        working-directory: app-shell
+        run: npm ci
+      - name: Sync Capacitor
+        working-directory: app-shell
+        run: npx cap sync ios
+      - name: Install CocoaPods
+        working-directory: app-shell/ios/App
+        run: pod install
+      - name: Build unsigned simulator app
+        working-directory: app-shell/ios/App
+        run: |
+          xcodebuild -workspace App.xcworkspace -scheme App \
+            -configuration Debug -sdk iphonesimulator \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Collect .app
+        run: |
+          mkdir -p "$RUNNER_TEMP/unsigned"
+          find "$RUNNER_TEMP/DerivedData" -name '*.app' -maxdepth 6 -type d -exec cp -R {} "$RUNNER_TEMP/unsigned/" \;
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HealthAgent-iOS-unsigned-simulator
+          path: ${{ runner.temp }}/unsigned
+          if-no-files-found: error

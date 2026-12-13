@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "Health Agent" },
+    { "name": "EntryAbility_desc", "value": "Health Agent" },
+    { "name": "EntryAbility_label", "value": "Health Agent" }
+  ]
+}

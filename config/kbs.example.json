@@ -1,0 +1,18 @@
+{
+  "primary": "health",
+  "kbs": [
+    {
+      "id": "health",
+      "name": "健康知识库",
+      "root": "/opt/health-kb",
+      "primary": true,
+      "weakEvidence": true
+    },
+    {
+      "id": "system",
+      "name": "系统管理部知识库",
+      "root": "/opt/jwiki-kb",
+      "primary": false
+    }
+  ]
+}

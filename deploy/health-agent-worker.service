@@ -1,0 +1,14 @@
+[Unit]
+Description=Health Agent worker-ingest (single writer)
+After=network.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/jwiki-answer-agent
+Environment=JWIKI_KB=/opt/health-kb
+Environment=JWIKI_KBS_FILE=/opt/jwiki-answer-agent/config/kbs.json
+EnvironmentFile=/etc/health-agent-worker.env
+ExecStart=/usr/local/bin/node /opt/jwiki-answer-agent/scripts/worker-ingest.mjs --allow-write
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f6f3" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="stylesheet" href="/styles.css" />
+  <title>登录 · Health Agent</title>
+</head>
+<body>
+  <div class="login">
+    <div class="login-card">
+      <div class="login-brand"><span class="brand-dot"></span><span>Health Agent</span></div>
+      <h1>登录</h1>
+      <p>使用管理员分配的账号进入 Health Agent。</p>
+      <form id="login-form">
+        <div class="login-field"><label>账号</label><input id="username" autocomplete="username" autofocus /></div>
+        <div class="login-field"><label>密码</label><input id="password" type="password" autocomplete="current-password" /></div>
+        <button class="login-btn" type="submit">进入</button>
+        <div id="login-error" class="login-error"></div>
+      </form>
+      <p class="login-hint">首次部署会生成 admin / reviewer / user 三个账号；密码由部署环境变量设置，登录后可在「我的」修改。</p>
+    </div>
+  </div>
+  <script src="/login.js"></script>
+</body>
+</html>

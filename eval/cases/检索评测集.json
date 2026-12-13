@@ -1,0 +1,456 @@
+{
+  "说明": "系统管理部知识库检索评测集。kind 分层：title/keywords 为主题词型（易偏高，只用于监控退化）；spoken 为表述差异型（真实可用性）；negative 为无关型（拒答能力）；multi-hop 为多跳（两页都要进 Top-K）。expect 为页面名（不含 .md）。",
+  "version": 1,
+  "snapshot": "kb/系统管理部知识库@2026-12-02",
+  "cases": [
+    {
+      "q": "系统部故障管理制度",
+      "expect": "系统部故障管理制度",
+      "kind": "title"
+    },
+    {
+      "q": "系统部安全管理制度",
+      "expect": "系统部安全管理制度",
+      "kind": "title"
+    },
+    {
+      "q": "系统部运维故障过失行为处罚试行条例",
+      "expect": "系统部运维故障过失行为处罚试行条例",
+      "kind": "title"
+    },
+    {
+      "q": "系统部考勤使用说明",
+      "expect": "系统部考勤使用说明",
+      "kind": "title"
+    },
+    {
+      "q": "办公网IP管理规范",
+      "expect": "办公网IP管理规范",
+      "kind": "title"
+    },
+    {
+      "q": "监控墙监控暂行管理办法",
+      "expect": "监控墙监控暂行管理办法",
+      "kind": "title"
+    },
+    {
+      "q": "502机房巡检规范",
+      "expect": "502机房巡检规范",
+      "kind": "title"
+    },
+    {
+      "q": "报警处理流程",
+      "expect": "报警处理流程",
+      "kind": "title"
+    },
+    {
+      "q": "密码设置规范",
+      "expect": "密码设置规范",
+      "kind": "title"
+    },
+    {
+      "q": "系统部重要会议体系",
+      "expect": "系统部重要会议体系",
+      "kind": "title"
+    },
+    {
+      "q": "系统部新员工培养制度",
+      "expect": "系统部新员工培养制度",
+      "kind": "title"
+    },
+    {
+      "q": "系统管理部岗位职责",
+      "expect": "系统管理部岗位职责",
+      "kind": "title"
+    },
+    {
+      "q": "故障 值班 SLO 报警",
+      "expect": "系统部故障管理制度",
+      "kind": "keywords"
+    },
+    {
+      "q": "密码 明文传输 罚款 安全",
+      "expect": "系统部安全管理制度",
+      "kind": "keywords"
+    },
+    {
+      "q": "过失 豁免 罚款 定级",
+      "expect": "系统部运维故障过失行为处罚试行条例",
+      "kind": "keywords"
+    },
+    {
+      "q": "入职 转岗 离职 流程",
+      "expect": "系统管理部员工转岗、离职流程20251020",
+      "kind": "keywords"
+    },
+    {
+      "q": "容灾 切换 小飞侠 手册",
+      "expect": "2025小飞侠异地容灾手册",
+      "kind": "keywords"
+    },
+    {
+      "q": "堡垒机 密码 管理",
+      "expect": "190419_主机密码管理方案",
+      "kind": "keywords"
+    },
+    {
+      "q": "新人 入职 培训 业务",
+      "expect": "SA新人入职培训",
+      "kind": "keywords"
+    },
+    {
+      "q": "工单 执行 规范 电池",
+      "expect": "电池组工单执行规范",
+      "kind": "keywords"
+    },
+    {
+      "q": "故障报告什么时候要交",
+      "expect": "系统部故障管理制度",
+      "kind": "spoken"
+    },
+    {
+      "q": "值班室具体负责什么",
+      "expect": "系统部故障管理制度",
+      "kind": "spoken"
+    },
+    {
+      "q": "人为过失导致的故障怎么定级罚款",
+      "expect": "系统部运维故障过失行为处罚试行条例",
+      "kind": "spoken"
+    },
+    {
+      "q": "一年有几次1级过失可以免罚",
+      "expect": "系统部运维故障过失行为处罚试行条例",
+      "kind": "spoken"
+    },
+    {
+      "q": "办公电脑密码多久要改一次",
+      "expect": "系统部安全管理制度",
+      "kind": "spoken"
+    },
+    {
+      "q": "密码能不能直接用微信发",
+      "expect": "系统部安全管理制度",
+      "kind": "spoken"
+    },
+    {
+      "q": "文档里写了明文密码怎么处理",
+      "expect": "系统部安全管理制度",
+      "kind": "spoken"
+    },
+    {
+      "q": "上下班考勤用什么系统打卡",
+      "expect": "系统部考勤使用说明",
+      "kind": "spoken"
+    },
+    {
+      "q": "办公网的IP地址怎么申请",
+      "expect": "办公网IP管理规范",
+      "kind": "spoken"
+    },
+    {
+      "q": "监控大屏谁负责怎么用",
+      "expect": "监控墙监控暂行管理办法",
+      "kind": "spoken"
+    },
+    {
+      "q": "机房巡检多长时间一次",
+      "expect": "502机房巡检规范",
+      "kind": "spoken"
+    },
+    {
+      "q": "机房网线颜色有什么规定",
+      "expect": "502机房巡检规范",
+      "kind": "spoken"
+    },
+    {
+      "q": "收到报警后先通知谁",
+      "expect": "报警处理流程",
+      "kind": "spoken"
+    },
+    {
+      "q": "故障对接应该找哪个团队",
+      "expect": "故障对接流程",
+      "kind": "spoken"
+    },
+    {
+      "q": "春节小飞侠容灾怎么切换",
+      "expect": "2025小飞侠异地容灾手册",
+      "kind": "spoken"
+    },
+    {
+      "q": "电池业务Redis出问题怎么切",
+      "expect": "电池业务Redis单技术栈故障切换方案-刘冲",
+      "kind": "spoken"
+    },
+    {
+      "q": "Redis端口和密码有什么要求",
+      "expect": "BOP-Redis运维手册v1.1",
+      "kind": "spoken"
+    },
+    {
+      "q": "zabbix监控怎么安装配置",
+      "expect": "zabbix监控安装配置",
+      "kind": "spoken"
+    },
+    {
+      "q": "Jenkins标准安装步骤",
+      "expect": "Jenkins标准安装文档",
+      "kind": "spoken"
+    },
+    {
+      "q": "数据库主从怎么配置",
+      "expect": "15.数据库主从规范",
+      "kind": "spoken"
+    },
+    {
+      "q": "新员工入职一周内要做什么",
+      "expect": "系统管理部入职一周内须知",
+      "kind": "spoken"
+    },
+    {
+      "q": "员工绩效怎么算",
+      "expect": "系统部绩效考核方案-2025",
+      "kind": "spoken"
+    },
+    {
+      "q": "主管的绩效考核看哪些指标",
+      "expect": "主管绩效考核方案",
+      "kind": "spoken"
+    },
+    {
+      "q": "离职要办哪些手续",
+      "expect": "系统管理部员工转岗、离职流程20251020",
+      "kind": "spoken"
+    },
+    {
+      "q": "入职后权限怎么开通",
+      "expect": "系统部门员工入职权限开通申请邮件模板",
+      "kind": "spoken"
+    },
+    {
+      "q": "部门的组织架构是怎样的",
+      "expect": "系统部管理架构体系",
+      "kind": "spoken"
+    },
+    {
+      "q": "系统部由哪些团队组成怎么分工",
+      "expect": "系统部管理架构体系",
+      "kind": "spoken"
+    },
+    {
+      "q": "重点项目立项要走什么流程",
+      "expect": "系统部重点项目管理制度",
+      "kind": "spoken"
+    },
+    {
+      "q": "业务需求变更怎么管理",
+      "expect": "业务需求管理 指导规范",
+      "kind": "spoken"
+    },
+    {
+      "q": "部门有哪些重要会议",
+      "expect": "系统部重要会议体系",
+      "kind": "spoken"
+    },
+    {
+      "q": "给外部团队传密码有什么方案",
+      "expect": "与外部研发团队之间传输密码的方案",
+      "kind": "spoken"
+    },
+    {
+      "q": "堡垒机主从怎么切换",
+      "expect": "170615_堡垒机主从切换方案",
+      "kind": "spoken"
+    },
+    {
+      "q": "服务器故障演练怎么组织",
+      "expect": "nginx故障演练方案",
+      "kind": "spoken"
+    },
+    {
+      "q": "监控替换方案怎么定",
+      "expect": "zabbix监控替换方案",
+      "kind": "spoken"
+    },
+    {
+      "q": "会议室怎么使用",
+      "expect": "会议室使用说明",
+      "kind": "spoken"
+    },
+    {
+      "q": "红烧肉怎么做好吃",
+      "expect": null,
+      "kind": "negative"
+    },
+    {
+      "q": "公司股票代码是多少",
+      "expect": null,
+      "kind": "negative"
+    },
+    {
+      "q": "今天北京天气怎么样",
+      "expect": null,
+      "kind": "negative"
+    },
+    {
+      "q": "推荐一部好看的电影",
+      "expect": null,
+      "kind": "negative"
+    },
+    {
+      "q": "怎么减肥最快",
+      "expect": null,
+      "kind": "negative"
+    },
+    {
+      "q": "我是什么星座",
+      "expect": null,
+      "kind": "negative"
+    },
+    {
+      "q": "React组件怎么写",
+      "expect": null,
+      "kind": "negative"
+    },
+    {
+      "q": "怎么申请出国签证",
+      "expect": null,
+      "kind": "negative"
+    },
+    {
+      "q": "手机贴膜怎么贴",
+      "expect": null,
+      "kind": "negative"
+    },
+    {
+      "q": "哪家餐厅好吃",
+      "expect": null,
+      "kind": "negative"
+    },
+    {
+      "q": "高考志愿怎么填",
+      "expect": null,
+      "kind": "negative"
+    },
+    {
+      "q": "英语口语怎么练",
+      "expect": null,
+      "kind": "negative"
+    },
+    {
+      "q": "按故障管理制度，故障报告几天内要交",
+      "expect": "系统部故障管理制度",
+      "kind": "spoken-anchored"
+    },
+    {
+      "q": "安全管理制度里对办公电脑密码有什么要求",
+      "expect": "系统部安全管理制度",
+      "kind": "spoken-anchored"
+    },
+    {
+      "q": "过失处罚条例里1级过失罚多少钱",
+      "expect": "系统部运维故障过失行为处罚试行条例",
+      "kind": "spoken-anchored"
+    },
+    {
+      "q": "考勤使用说明里打卡时间怎么规定的",
+      "expect": "系统部考勤使用说明",
+      "kind": "spoken-anchored"
+    },
+    {
+      "q": "办公网IP管理规范里申请IP要走什么手续",
+      "expect": "办公网IP管理规范",
+      "kind": "spoken-anchored"
+    },
+    {
+      "q": "监控墙管理办法里大屏由谁负责",
+      "expect": "监控墙监控暂行管理办法",
+      "kind": "spoken-anchored"
+    },
+    {
+      "q": "502机房巡检规范要求多久巡检一次",
+      "expect": "502机房巡检规范",
+      "kind": "spoken-anchored"
+    },
+    {
+      "q": "报警处理流程里收到报警先做什么",
+      "expect": "报警处理流程",
+      "kind": "spoken-anchored"
+    },
+    {
+      "q": "密码设置规范对密码长度有什么要求",
+      "expect": "密码设置规范",
+      "kind": "spoken-anchored"
+    },
+    {
+      "q": "重要会议体系里故障会是哪天开",
+      "expect": "系统部重要会议体系",
+      "kind": "spoken-anchored"
+    },
+    {
+      "q": "故障处理超时会被怎么处罚",
+      "expects": [
+        "系统部故障管理制度",
+        "系统部运维故障过失行为处罚试行条例"
+      ],
+      "kind": "multi-hop"
+    },
+    {
+      "q": "新人入职要开通哪些权限、走什么流程",
+      "expects": [
+        "系统管理部入职一周内须知",
+        "系统部门员工入职权限开通申请邮件模板"
+      ],
+      "kind": "multi-hop"
+    },
+    {
+      "q": "报警之后怎么通知、怎么记录故障",
+      "expects": [
+        "报警处理流程",
+        "系统部故障管理制度"
+      ],
+      "kind": "multi-hop"
+    },
+    {
+      "q": "离职时账号权限怎么回收",
+      "expects": [
+        "系统管理部员工转岗、离职流程20251020",
+        "人员离职流程"
+      ],
+      "kind": "multi-hop"
+    },
+    {
+      "q": "密码明文传输怎么处理怎么罚",
+      "expects": [
+        "系统部安全管理制度",
+        "密码设置规范"
+      ],
+      "kind": "multi-hop"
+    },
+    {
+      "q": "机房巡检和监控大屏分别怎么管",
+      "expects": [
+        "502机房巡检规范",
+        "监控墙监控暂行管理办法"
+      ],
+      "kind": "multi-hop"
+    },
+    {
+      "q": "容灾切换和故障演练怎么组织",
+      "expects": [
+        "2025小飞侠异地容灾手册",
+        "nginx故障演练方案"
+      ],
+      "kind": "multi-hop"
+    },
+    {
+      "q": "绩效和转正分别怎么考核",
+      "expects": [
+        "系统部绩效考核方案-2025",
+        "系统部新员工培养制度"
+      ],
+      "kind": "multi-hop"
+    }
+  ]
+}

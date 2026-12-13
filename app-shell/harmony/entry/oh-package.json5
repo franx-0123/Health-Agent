@@ -1,0 +1,9 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "Health Agent entry module",
+  "main": "src/main/ets/entryability/EntryAbility.ets",
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {}
+}

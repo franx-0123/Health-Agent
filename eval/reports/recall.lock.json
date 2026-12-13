@@ -1,0 +1,12 @@
+{
+  "generatedAt": "2026-12-05T16:30:23.655Z",
+  "jwiki_sha256": "68d9526b6bd8cc70316a0eeca9fecdac428e8c2a630a498bffbc73f0e80397ae",
+  "cases_sha256": "ad6beb3d8d5ac40347175555df29a780fee94413917599827a2a688717661c4c",
+  "metrics": {
+    "recall1": 0.631,
+    "recall5": 0.938,
+    "recall10": 0.985,
+    "refusal_rate": 0.8333333333333334,
+    "mis_refusal_rate": 0.055
+  }
+}
