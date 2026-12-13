@@ -3,3 +3,6 @@ data/
 eval/kb/
 *.tmp-*
 .DS_Store
+
+artifacts/
+deploy/*.tar.gz
