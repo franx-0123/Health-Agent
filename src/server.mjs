@@ -363,6 +363,18 @@ export function createApp(options = {}) {
             const out = await execFileAsync('systemctl', ['start', 'health-agent-worker.service'], { timeout: 120000, maxBuffer: 1024 * 1024 });
             return json(res, 202, { ok: true, note: 'worker-ingest triggered', stdout: String(out.stdout || '').slice(0, 500) });
           } catch (e) {
+            // worker 是 oneshot：有候选失败时 systemd 会返回 exit 1。
+            // 这不是“没触发”，要把候选的原始失败原因返回给页面。
+            const after = review.get(id);
+            if (after?.status === 'failed') {
+              return json(res, 200, {
+                ok: false,
+                status: 'failed',
+                error: after.ingest_error || String(e.stderr || e.message || e).slice(0, 1000),
+                failed_count: review.list({ status: 'failed' }).length,
+                note: 'worker-ingest 已执行，但该候选失败；请看原始错误并编辑后重新提交',
+              });
+            }
             return json(res, 409, { error: String(e.message || e) });
           }
         }
