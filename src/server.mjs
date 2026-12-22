@@ -28,6 +28,7 @@ const MIME = {
   '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.apk': 'application/vnd.android.package-archive',
 };
 
 function json(res, code, obj) {
