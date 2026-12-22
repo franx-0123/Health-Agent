@@ -46,6 +46,30 @@ function identity(req, auth) {
   return auth.userFromRequest(req) || null;
 }
 
+function clientIp(req, config) {
+  if (config.trustProxy) {
+    const xff = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    if (xff) return xff;
+  }
+  return req.socket.remoteAddress || 'local';
+}
+
+function isHttps(req, config) {
+  return Boolean(req.socket.encrypted || (config.trustProxy && req.headers['x-forwarded-proto'] === 'https'));
+}
+
+const RATE = new Map();
+function allowRate(scope, key, limit) {
+  const now = Date.now();
+  const mapKey = `${scope}:${key}`;
+  const rec = RATE.get(mapKey) || { count: 0, reset: now + 60_000 };
+  if (now > rec.reset) { rec.count = 0; rec.reset = now + 60_000; }
+  if (rec.count >= limit) return false;
+  rec.count += 1;
+  RATE.set(mapKey, rec);
+  return true;
+}
+
 function adminOnly(req, auth, roles = ['reviewer', 'medical_reviewer', 'admin']) {
   return auth.roleAllows(identity(req, auth), roles);
 }
@@ -79,6 +103,21 @@ export function createApp(options = {}) {
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host || '127.0.0.1'}`);
     try {
+      // 安全响应头（Helios XSS/安全基线；CSP 禁止内联脚本与外部脚本）
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('X-Frame-Options', 'DENY');
+      res.setHeader('Referrer-Policy', 'no-referrer');
+      res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+      res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+      if (isHttps(req, config)) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+
+      // 初始/重置密码后，除改密、退出、查看身份外，服务端强制先改密。
+      const protectedAuthPaths = ['/api/auth/login', '/api/auth/logout', '/api/auth/me', '/api/auth/password', '/api/feishu/events'];
+      if (url.pathname.startsWith('/api/') && !protectedAuthPaths.includes(url.pathname)) {
+        const current = identity(req, auth);
+        if (current?.must_change) return json(res, 403, { error: 'password change required', must_change: true });
+      }
+
       if (req.method === 'GET' && url.pathname === '/') {
         if (!identity(req, auth)) { res.writeHead(302, { location: '/login' }); res.end(); return; }
         return serveStatic(req, res, url) || json(res, 404, { error: 'not found' });
@@ -90,8 +129,8 @@ export function createApp(options = {}) {
       if (req.method === 'POST' && url.pathname === '/api/auth/login') {
         const b = await body(req);
         try {
-          const { token, user } = auth.login(b.username, b.password, req.socket.remoteAddress);
-          res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'set-cookie': auth.cookieHeader(token), 'cache-control': 'no-store' });
+          const { token, user } = auth.login(b.username, b.password, clientIp(req, config));
+          res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'set-cookie': auth.cookieHeader(token, { secure: isHttps(req, config) }), 'cache-control': 'no-store' });
           res.end(JSON.stringify({ ok: true, user }));
         } catch (e) {
           return json(res, 401, { error: String(e.message || e) });
@@ -100,7 +139,7 @@ export function createApp(options = {}) {
       }
       if (req.method === 'POST' && url.pathname === '/api/auth/logout') {
         auth.logout(auth.tokenFromRequest(req));
-        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'set-cookie': auth.clearCookie(), 'cache-control': 'no-store' });
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'set-cookie': auth.clearCookie({ secure: isHttps(req, config) }), 'cache-control': 'no-store' });
         res.end(JSON.stringify({ ok: true }));
         return;
       }
@@ -114,7 +153,7 @@ export function createApp(options = {}) {
         if (!u) return json(res, 401, { error: 'unauthorized' });
         const b = await body(req);
         try {
-          const updated = auth.changePassword(u.id, b.oldPassword, b.newPassword);
+          const updated = auth.changePassword(u.id, b.oldPassword, b.newPassword, auth.tokenFromRequest(req));
           return json(res, 200, { ok: true, user: updated });
         } catch (e) { return json(res, 400, { error: String(e.message || e) }); }
       }
@@ -169,6 +208,7 @@ export function createApp(options = {}) {
       if (req.method === 'POST' && url.pathname === '/api/ask') {
         const user = identity(req, auth);
         if (!user) return json(res, 401, { error: 'unauthorized' });
+        if (!allowRate('ask', user.id, config.rateAskPerMin)) return json(res, 429, { error: 'rate limit exceeded', detail: '请稍后再试' });
         const b = await body(req);
         const question = String(b.question || '').trim();
         if (!question) return json(res, 400, { error: 'question required' });
@@ -211,7 +251,9 @@ export function createApp(options = {}) {
         return json(res, 200, { ok: true });
       }
       if (req.method === 'POST' && url.pathname === '/api/external/search') {
-        if (!identity(req, auth)) return json(res, 401, { error: 'unauthorized' });
+        const user = identity(req, auth);
+        if (!user) return json(res, 401, { error: 'unauthorized' });
+        if (!allowRate('external', user.id, config.rateExternalPerMin)) return json(res, 429, { error: 'rate limit exceeded', detail: '外部检索过于频繁，请稍后再试' });
         const b = await body(req);
         try {
           const out = await searchWeb(b.query, { limit: Math.min(8, Math.max(1, Number(b.limit) || 5)) });
@@ -223,6 +265,7 @@ export function createApp(options = {}) {
       if (req.method === 'POST' && url.pathname === '/api/external/auto') {
         const user = identity(req, auth);
         if (!user) return json(res, 401, { error: 'unauthorized' });
+        if (!allowRate('external', user.id, config.rateExternalPerMin)) return json(res, 429, { error: 'rate limit exceeded', detail: '外部检索过于频繁，请稍后再试' });
         const b = await body(req);
         try {
           const searched = await searchWeb(b.query, { limit: Math.min(5, Math.max(1, Number(b.limit) || 3)) });
@@ -263,7 +306,9 @@ export function createApp(options = {}) {
         }
       }
       if (req.method === 'POST' && url.pathname === '/api/external/fetch') {
-        if (!identity(req, auth)) return json(res, 401, { error: 'unauthorized' });
+        const user = identity(req, auth);
+        if (!user) return json(res, 401, { error: 'unauthorized' });
+        if (!allowRate('external', user.id, config.rateExternalPerMin)) return json(res, 429, { error: 'rate limit exceeded', detail: '外部抓取过于频繁，请稍后再试' });
         const b = await body(req);
         if (!b.url) return json(res, 400, { error: 'url required' });
         try {
@@ -309,7 +354,7 @@ export function createApp(options = {}) {
           return json(res, 400, { error: '至少保留一个管理员' });
         }
         try {
-          const user = auth.updateUser(id, { name: b.name, role: b.role, disabled: b.disabled, password: b.password });
+          const user = auth.updateUser(id, { name: b.name, role: b.role, disabled: b.disabled, password: b.password, must_change: b.must_change });
           return json(res, 200, { user });
         } catch (e) { return json(res, 400, { error: String(e.message || e) }); }
       }
@@ -416,7 +461,7 @@ export function createApp(options = {}) {
         });
       }
       if (req.method === 'GET' && url.pathname === '/api/admin/logs') {
-        if (!adminOnly(req, auth)) return json(res, 403, { error: 'forbidden' });
+        if (!adminOnly(req, auth, ['admin'])) return json(res, 403, { error: 'admin required' });
         return json(res, 200, { items: store.logs(Number(url.searchParams.get('limit') || 100)) });
       }
       if (req.method === 'GET' && serveStatic(req, res, url)) return;

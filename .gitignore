@@ -6,3 +6,5 @@ eval/kb/
 
 artifacts/
 deploy/*.tar.gz
+
+work/security-credentials.json
