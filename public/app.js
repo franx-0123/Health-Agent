@@ -116,7 +116,7 @@ function renderChat() {
   if (!state.chats.length) { chat.innerHTML = welcome(); stopLoadingTicker(); return; }
   chat.innerHTML = state.chats.map((m) => {
     if (m.type === 'user') return `<div class="msg user"><div class="bubble">${esc(m.text)}</div></div>`;
-    if (m.type === 'loading') return `<div class="msg"><div class="bubble muted loading-card">
+    if (m.type === 'loading') return `<div class="msg"><div class="bubble muted loading-card" id="loading-card">
       <div class="loading-head"><span class="loading-dot"></span><span>深度思考中</span><span class="loading-time" id="loading-time">已处理 0s</span></div>
       <div class="loading-line" id="loading-line">${WAIT_LINES[0]}</div>
     </div></div>`;
