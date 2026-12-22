@@ -152,6 +152,25 @@ function scrollChatToBottom() {
   };
   requestAnimationFrame(() => { go(); requestAnimationFrame(go); });
 }
+function richInline(s) {
+  return String(s || '').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+}
+function richText(text) {
+  const safe = esc(String(text || '').trim());
+  let lines = safe.split(/\n+/).map((x) => x.trim()).filter(Boolean);
+  if (lines.length === 1 && lines[0].length > 180) {
+    const sents = lines[0].split(/(?<=[。！？!?])/).filter(Boolean);
+    lines = [];
+    for (let i = 0; i < sents.length; i += 2) lines.push(sents.slice(i, i + 2).join(''));
+  }
+  return lines.map((line) => {
+    if (/^#{1,3}\s+/.test(line)) return `<div class="md-h">${richInline(line.replace(/^#{1,3}\s+/, ''))}</div>`;
+    const num = line.match(/^(\d+)[.、)）]\s*(.+)$/);
+    if (num) return `<div class="md-li"><span class="md-num">${num[1]}.</span><span>${richInline(num[2])}</span></div>`;
+    if (/^[-•·]\s*/.test(line)) return `<div class="md-li"><span class="md-num">•</span><span>${richInline(line.replace(/^[-•·]\s*/, ''))}</span></div>`;
+    return `<p class="md-p">${richInline(line)}</p>`;
+  }).join('');
+}
 function answerHtml(a) {
   const gate = a.gate || {};
   const decision = a.decision === 'REFUSE' ? `<span class="badge bad">${esc(a.refusal_reason || 'REFUSE')}</span>` : `<span class="badge ok">${esc(a.decision)}</span>`;
@@ -164,7 +183,8 @@ function answerHtml(a) {
   for (const s of a.sections || []) {
     for (const i of s.items || []) {
       const text = String(i.text || '').trim();
-      if (text && !summary.includes(text.slice(0, 24)) && !mainTexts.includes(text)) mainTexts.push(text);
+      // 外部来源标题只放在“查看依据”，不混进正文，避免出现“如何_百度百科”这类裸标题。
+      if (s.source !== 'external' && text && !summary.includes(text.slice(0, 24)) && !mainTexts.includes(text)) mainTexts.push(text);
       const rows = [];
       for (const c of i.citations || []) {
         rows.push(`<div class="cite"><b>${esc(c.raw_id)}</b><span>「${esc(c.quote)}」 <span class="muted">· ${esc(c.kb_name || '')} ${esc(c.page_title || '')}</span></span></div>`);
@@ -178,13 +198,13 @@ function answerHtml(a) {
       }
     }
   }
-  const answerTexts = mainTexts.map((t) => `<p class="answer-text">${esc(t)}</p>`).join('');
+  const answerTexts = mainTexts.map((t) => `<div class="answer-text">${richText(t)}</div>`).join('');
   const evidence = evidenceCount
     ? `<details class="evidence"><summary>查看依据（${evidenceCount} 条）</summary><div class="evidence-body">${evidenceGroups.join('')}</div></details>`
     : '';
   return `<div class="bubble answer">
     <div class="answer-head">${decision}<span class="badge">${esc(model)}</span><span class="badge">V1–V6 ${gate.pass ? '通过' : '未过'}</span>${styleLabel && a.meta?.style !== 'standard' ? `<span class="badge style-badge">${esc(styleLabel)}</span>` : ''}${a.retrieval?.weak_evidence ? '<span class="badge">弱证据</span>' : ''}</div>
-    <div class="answer-body"><p class="summary">${esc(summary)}</p>${answerTexts}${evidence}
+    <div class="answer-body"><div class="summary">${richText(summary)}</div>${answerTexts}${evidence}
       ${(a.warnings || []).map((w) => `<div class="gate-note">${esc(w)}</div>`).join('')}
       ${(gate.errors || []).length ? `<div class="gate-note">${gate.errors.map(esc).join('；')}</div>` : ''}
     </div>

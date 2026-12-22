@@ -73,17 +73,38 @@ async function sogou(query, limit) {
   return out;
 }
 
+function queryCore(query) {
+  return String(query || '')
+    .replace(/20\d{2}\s*年?/g, '')
+    .replace(/如何|怎么|怎样|什么|为什么|哪些|是否|能不能|可以|应该|需要|避免|预防|治疗|方法|办法|有什么|是什么|玩意|这|那|的|了|吗|呢|啊|呀|吧/g, '')
+    .replace(/[^\u4e00-\u9fa5a-zA-Z]/g, '');
+}
+
+function resultsRelevant(results, core) {
+  if (!core || core.length < 2) return true;
+  const haystack = results.map((r) => `${r.title || ''} ${r.snippet || ''}`).join(' ');
+  const grams = [];
+  for (let i = 0; i < core.length - 1; i += 1) grams.push(core.slice(i, i + 2));
+  return grams.some((g) => haystack.includes(g));
+}
+
 export async function searchWeb(query, { limit = 5 } = {}) {
   const q = String(query || '').trim().slice(0, 200);
   if (!q) throw new Error('query required');
+  const core = queryCore(q);
   const errors = [];
   for (const [name, fn] of [['bing', bing], ['sogou', sogou], ['duckduckgo', duckduckgo]]) {
     try {
       let results = await fn(q, limit);
-      // Bing RSS 对多个中文词的切分不稳定；用首个主题词兜底一次。
-      const core = q.split(/\s+/)[0];
-      if (results.length && core && core !== q && !results.some((r) => `${r.title}${r.snippet}`.includes(core))) {
+      // 中文疑问句常被搜索引擎拆成“如何/避免”等词典结果；若主题词没命中，用核心词重试一次。
+      if (core && (!results.length || !resultsRelevant(results, core))) {
         const retry = await fn(core, limit);
+        if (retry.length) results = retry;
+      }
+      // Bing RSS 对多个中文词的切分不稳定；用首个主题词兜底一次。
+      const firstWord = q.split(/\s+/)[0];
+      if (results.length && firstWord && firstWord !== q && !results.some((r) => `${r.title}${r.snippet}`.includes(firstWord))) {
+        const retry = await fn(firstWord, limit);
         if (retry.length) results = retry;
       }
       if (results.length) return { query: q, provider: name, results };
