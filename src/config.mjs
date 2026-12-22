@@ -38,7 +38,8 @@ export function loadConfig(overrides = {}) {
 
   return {
     port: Number(env('PORT', 8787)),
-    host: env('HOST', '127.0.0.1'),
+    // 用户要求公网可用：默认监听所有网卡；生产应通过防火墙/反代限制入口。
+    host: env('HOST', '0.0.0.0'),
     kbRoot: primaryRootResolved,
     kbs,
     primaryKbId: primaryIdResolved,
@@ -54,6 +55,9 @@ export function loadConfig(overrides = {}) {
     ingestEnabled: env('INGEST_ENABLED', '0') === '1',
     externalEnabled: env('EXTERNAL_ENABLED', '0') === '1',
     maxQueryChars: Number(env('MAX_QUERY_CHARS', 800)),
+    trustProxy: env('TRUST_PROXY', '0') === '1',
+    rateAskPerMin: Number(env('RATE_ASK_PER_MIN', 30)),
+    rateExternalPerMin: Number(env('RATE_EXTERNAL_PER_MIN', 10)),
     dataDir: env('DATA_DIR', path.join(ROOT, 'data')),
     model: env('ANSWER_MODEL', 'extractive-v1'),
     generator: env('ANSWER_GENERATOR', 'extractive'),
