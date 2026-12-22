@@ -7,6 +7,32 @@ const QUICK = [
   { icon: '🌙', name: '睡眠与昼夜节律', desc: '光照、皮质醇与修复', q: '睡眠不好和昼夜节律有什么关系' }
 ];
 
+function citationCount(answer) {
+  let n = 0;
+  for (const sec of answer.sections || []) {
+    for (const it of sec.items || []) {
+      n += (it.citations || []).length + (it.sources || []).length;
+    }
+  }
+  return n;
+}
+
+function evidenceLabel(show, count) {
+  return show ? '收起依据' : `查看依据（${count} 条）`;
+}
+
+function withMainTexts(answer) {
+  const summary = String(answer.summary || '').trim();
+  const mainTexts = [];
+  for (const sec of answer.sections || []) {
+    for (const it of sec.items || []) {
+      const text = String(it.text || '').trim();
+      if (text && !summary.includes(text.slice(0, 24)) && !mainTexts.includes(text)) mainTexts.push(text);
+    }
+  }
+  return { ...answer, mainTexts };
+}
+
 Page({
   data: {
     kbs: [],
@@ -88,10 +114,18 @@ Page({
     this.setData({ messages, input: '', loading: true, intoView: 'bottom-anchor', error: '' });
 
     try {
-      const answer = await api.ask(question, this.data.kb);
+      const answer = withMainTexts(await api.ask(question, this.data.kb));
       const assistantId = seq + 1;
       this.msgSeq = assistantId;
-      const next = this.data.messages.concat([{ id: assistantId, role: 'assistant', answer }]);
+      const count = citationCount(answer);
+      const next = this.data.messages.concat([{
+        id: assistantId,
+        role: 'assistant',
+        answer,
+        showEvidence: false,
+        citationCount: count,
+        evidenceLabel: evidenceLabel(false, count)
+      }]);
       this.setData({ messages: next, loading: false, intoView: 'msg-' + assistantId });
     } catch (err) {
       this.setData({ loading: false });
@@ -103,6 +137,16 @@ Page({
 
   onNewChat() {
     this.setData({ messages: [], intoView: '', input: '', error: '' });
+  },
+
+  onToggleEvidence(e) {
+    const id = Number(e.currentTarget.dataset.id);
+    const messages = this.data.messages.map((m) => {
+      if (m.id !== id) return m;
+      const show = !m.showEvidence;
+      return { ...m, showEvidence: show, evidenceLabel: evidenceLabel(show, m.citationCount || 0) };
+    });
+    this.setData({ messages });
   },
 
   onLogout() {
