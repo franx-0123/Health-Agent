@@ -7,6 +7,14 @@ const QUICK = [
   { icon: '🌙', name: '睡眠与昼夜节律', desc: '光照、皮质醇与修复', q: '睡眠不好和昼夜节律有什么关系' }
 ];
 
+const STYLES = [
+  { id: 'standard', label: '标准' },
+  { id: 'yujie', label: '御姐' },
+  { id: 'mengnan', label: '猛男' },
+  { id: 'loli', label: '萝莉' },
+  { id: 'girlfriend', label: '女朋友' }
+];
+
 function citationCount(answer) {
   let n = 0;
   for (const sec of answer.sections || []) {
@@ -39,6 +47,10 @@ Page({
     kbIndex: 0,
     kb: 'primary',
     kbName: '健康知识库',
+    styles: STYLES,
+    styleIndex: 0,
+    style: 'standard',
+    styleLabel: '标准',
     messages: [],
     input: '',
     loading: false,
@@ -91,6 +103,13 @@ Page({
     this.setData({ kbIndex: idx, kb: kb.id, kbName: kb.name });
   },
 
+  onStyleChange(e) {
+    const idx = Number(e.detail.value);
+    const s = STYLES[idx];
+    if (!s) return;
+    this.setData({ styleIndex: idx, style: s.id, styleLabel: s.label });
+  },
+
   onInput(e) {
     this.setData({ input: e.detail.value });
   },
@@ -114,7 +133,7 @@ Page({
     this.setData({ messages, input: '', loading: true, intoView: 'bottom-anchor', error: '' });
 
     try {
-      const answer = withMainTexts(await api.ask(question, this.data.kb));
+      const answer = withMainTexts(await api.ask(question, this.data.kb, this.data.style));
       const assistantId = seq + 1;
       this.msgSeq = assistantId;
       const count = citationCount(answer);
