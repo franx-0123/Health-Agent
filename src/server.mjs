@@ -131,7 +131,8 @@ export function createApp(options = {}) {
         try {
           const { token, user } = auth.login(b.username, b.password, clientIp(req, config));
           res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'set-cookie': auth.cookieHeader(token, { secure: isHttps(req, config) }), 'cache-control': 'no-store' });
-          res.end(JSON.stringify({ ok: true, user }));
+          // token 供原生/小程序客户端使用（Authorization: Bearer）；Web 继续用 HttpOnly Cookie。
+          res.end(JSON.stringify({ ok: true, user, token }));
         } catch (e) {
           return json(res, 401, { error: String(e.message || e) });
         }

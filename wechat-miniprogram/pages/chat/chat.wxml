@@ -1,0 +1,80 @@
+<view class="chat-page">
+  <view class="chat-top">
+    <view class="chat-brand">
+      <view class="chat-avatar">H</view>
+      <text class="chat-title">Health Agent</text>
+    </view>
+    <view class="chat-actions">
+      <picker mode="selector" range="{{kbs}}" range-key="name" value="{{kbIndex}}" bindchange="onKbChange">
+        <view class="kb-picker">{{kbName}} ▾</view>
+      </picker>
+      <text class="top-link" bindtap="onNewChat">新对话</text>
+      <text class="top-link" bindtap="onLogout">退出</text>
+    </view>
+  </view>
+
+  <scroll-view class="chat-scroll" scroll-y scroll-into-view="{{intoView}}" scroll-with-animation enhanced show-scrollbar="{{false}}">
+    <view wx:if="{{!messages.length}}" class="welcome">
+      <view class="welcome-title">猜你想要</view>
+      <view class="welcome-sub">健康科普，不替代医生。先查知识库，没依据会明说。</view>
+      <view class="topic-list">
+        <view wx:for="{{quickTopics}}" wx:key="name" class="topic-card" data-q="{{item.q}}" bindtap="onQuick">
+          <text class="topic-icon">{{item.icon}}</text>
+          <view class="topic-body">
+            <text class="topic-name">{{item.name}}</text>
+            <text class="topic-desc">{{item.desc}}</text>
+          </view>
+          <text class="topic-plus">+</text>
+        </view>
+      </view>
+      <view wx:if="{{error}}" class="login-error">{{error}}</view>
+    </view>
+
+    <block wx:for="{{messages}}" wx:key="id">
+      <view wx:if="{{item.role === 'user'}}" id="msg-{{item.id}}" class="msg user">
+        <view class="user-bubble">{{item.text}}</view>
+      </view>
+      <view wx:else id="msg-{{item.id}}" class="msg bot">
+        <view class="bot-bubble">
+          <view class="answer-head">
+            <text class="badge {{item.answer.decision === 'REFUSE' ? 'bad' : ''}}">{{item.answer.decision === 'REFUSE' ? (item.answer.refusal_reason || 'REFUSE') : item.answer.decision}}</text>
+            <text class="badge" wx:if="{{item.answer.meta && item.answer.meta.model}}">{{item.answer.meta.model}}</text>
+            <text class="badge weak" wx:if="{{item.answer.retrieval && item.answer.retrieval.weak_evidence}}">弱证据</text>
+          </view>
+
+          <text class="summary" user-select>{{item.answer.summary}}</text>
+
+          <block wx:if="{{item.answer.sections && item.answer.sections.length}}">
+            <view wx:for="{{item.answer.sections}}" wx:for-item="sec" wx:for-index="si" class="section">
+              <text class="section-title">{{sec.title}}</text>
+              <block wx:for="{{sec.items}}" wx:for-item="it" wx:for-index="ii">
+                <text wx:if="{{it.text}}" class="section-text" user-select>{{it.text}}</text>
+                <block wx:for="{{it.citations}}" wx:for-item="c" wx:for-index="ci">
+                  <view class="cite">
+                    <text class="cite-id">{{c.raw_id}}</text>
+                    <text>「{{c.quote}}」</text>
+                    <text class="cite-meta">{{c.kb_name || ''}} {{c.page_title || ''}}</text>
+                  </view>
+                </block>
+              </block>
+            </view>
+          </block>
+
+          <block wx:if="{{item.answer.warnings && item.answer.warnings.length}}">
+            <view wx:for="{{item.answer.warnings}}" wx:for-item="w" wx:for-index="wi" class="warn">{{w}}</view>
+          </block>
+        </view>
+      </view>
+    </block>
+
+    <view wx:if="{{loading}}" class="loading-text">Health Agent 正在查知识库…</view>
+    <view id="bottom-anchor" class="loading-text"> </view>
+  </scroll-view>
+
+  <view class="disclaimer">健康科普，不替代医生；急症请立即就医或拨打 120。</view>
+
+  <view class="composer">
+    <input class="composer-input" value="{{input}}" placeholder="输入健康问题…" placeholder-class="muted" bindinput="onInput" confirm-type="send" bindconfirm="onSend" disabled="{{loading}}" />
+    <button class="send-btn" loading="{{loading}}" disabled="{{loading}}" bindtap="onSend">发送</button>
+  </view>
+</view>

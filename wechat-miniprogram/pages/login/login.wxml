@@ -1,0 +1,21 @@
+<view class="login-page">
+  <view class="brand">
+    <view class="brand-avatar">H</view>
+    <view class="brand-name">Health Agent</view>
+    <view class="brand-sub">健康科普 · 知识库问答</view>
+  </view>
+
+  <view class="login-card">
+    <view class="field-label">账号</view>
+    <input class="field" value="{{username}}" placeholder="请输入账号" placeholder-class="muted" bindinput="onUsername" confirm-type="next" />
+    <view class="field-label">密码</view>
+    <input class="field" value="{{password}}" password="{{true}}" placeholder="请输入密码" placeholder-class="muted" bindinput="onPassword" confirm-type="done" bindconfirm="onLogin" />
+    <button class="btn-primary" loading="{{loading}}" disabled="{{loading}}" bindtap="onLogin">登录</button>
+    <view wx:if="{{error}}" class="login-error">{{error}}</view>
+  </view>
+
+  <view class="login-tip">
+    <view>健康科普，不替代医生；急症请立即就医或拨打 120。</view>
+    <view>账号由管理员分配；初始密码需先在网页端修改。</view>
+  </view>
+</view>

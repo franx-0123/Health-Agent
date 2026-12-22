@@ -6,5 +6,7 @@ eval/kb/
 
 artifacts/
 deploy/*.tar.gz
+wechat-miniprogram/project.private.config.json
+wechat-miniprogram/miniprogram_npm/
 
 work/security-credentials.json

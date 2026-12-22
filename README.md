@@ -63,6 +63,7 @@ node scripts/worker-ingest.mjs --allow-write   # 单实例锁；add→classify�
 ## MCP / 飞书 / App 原生壳
 
 - MCP：`npm run mcp`（Base `src/mcp-gateway.mjs`），提供 `kb_list/kb_query/kb_answer/external_search` 四个工具，走同一套答案门。
+- 微信小程序：`wechat-miniprogram/`，原生小程序（非 web-view），登录后用 Bearer token 调 `/api/kbs`、`/api/ask`；开发默认 `http://101.42.44.195:8787`，正式发布必须换 HTTPS 域名并在小程序后台配置 request 合法域名；见 `wechat-miniprogram/README.md`。
 - 飞书：`POST /api/feishu/events` 已支持 URL challenge 和消息事件；配置 `FEISHU_APP_ID`、`FEISHU_APP_SECRET`、`FEISHU_VERIFICATION_TOKEN` 后可回消息。
 - App 原生壳：`app-shell/` 已生成 Capacitor `android/`、`ios/` 和 HarmonyOS ArkTS `harmony/` 工程；本机缺 Android SDK、Xcode/CocoaPods、DevEco Studio，三端均未在本机编译出安装包；具体环境、命令和签名见 `app-shell/README.md`。
 

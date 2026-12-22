@@ -124,10 +124,8 @@ export class AuthService {
   logout(token) { if (token) this.sessions.delete(token); }
 
   userFromRequest(req) {
-    const cookie = String(req.headers.cookie || '');
-    const m = cookie.match(new RegExp(`(?:^|; )${COOKIE}=([^;]+)`));
-    if (!m) return null;
-    const token = decodeURIComponent(m[1]);
+    const token = this.tokenFromRequest(req);
+    if (!token) return null;
     const s = this.sessions.get(token);
     if (!s) return null;
     if (s.expires < Date.now()) { this.sessions.delete(token); return null; }
@@ -136,6 +134,9 @@ export class AuthService {
   }
 
   tokenFromRequest(req) {
+    const bearer = String(req.headers.authorization || '');
+    const bm = bearer.match(/^Bearer\s+([A-Za-z0-9._~-]+)$/i);
+    if (bm) return bm[1];
     const cookie = String(req.headers.cookie || '');
     const m = cookie.match(new RegExp(`(?:^|; )${COOKIE}=([^;]+)`));
     return m ? decodeURIComponent(m[1]) : null;
