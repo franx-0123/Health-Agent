@@ -17,18 +17,12 @@ npm test                             # 策略/答案门/审核状态机/API/召�
 npm start                            # http://127.0.0.1:8787
 ```
 
-浏览器打开 `http://10.14.35.75:8787`（远端）或 `http://127.0.0.1:8787`（本机）；先登录，后台 `/#review`；PWA 可安装。
+浏览器打开 `http://10.14.35.75:8787`（远端，服务监听 `0.0.0.0:8787`）；先登录，后台 `/#review`；PWA 可安装。
 
-**首次部署账号**（`data/users.json` 首次生成，生产请立即在「我的」改密码或用环境变量覆盖）：
-
-| 账号 | 默认密码 | 角色 |
-| --- | --- | --- |
-| `admin` | `Jwiki@2026` | 管理员 |
-| `reviewer` | `Review@2026` | 审核员 |
-| `user` | `User@2026` | 普通用户 |
-
-环境变量：`JWIKI_ADMIN_PASSWORD` / `JWIKI_REVIEWER_PASSWORD` / `JWIKI_USER_PASSWORD`（仅在首次生成时生效）。
-登录接口：`POST /api/auth/login`；会话 Cookie `jwiki_session`（HttpOnly、SameSite=Lax、8 小时）；`/api/ask`、`/api/admin/*` 未登录返回 401/403。
+**账号**：不再在仓库/文档中提供默认密码。首次生成 `data/users.json` 前，用环境变量
+`JWIKI_ADMIN_PASSWORD` / `JWIKI_REVIEWER_PASSWORD` / `JWIKI_USER_PASSWORD` 设置强密码；已有部署在管理员后台「我的」改密或重置。
+初始/重置密码的账号，服务端会强制先改密（除 `/api/auth/me`、`/api/auth/password`、`/api/auth/logout` 外 API 返回 403）。
+登录接口：`POST /api/auth/login`；会话 Cookie `jwiki_session`（HttpOnly、SameSite=Lax、8 小时；HTTPS 下加 Secure）；`/api/ask`、`/api/admin/*` 未登录返回 401/403。
 
 登录后管理员在「我的」可新增成员、重置密码、停用/启用；停用会立即清掉该用户会话。服务端禁止停用/降级自己、禁止移除最后一个管理员。接口：`GET/POST /api/admin/users`、`PATCH /api/admin/users/:id`。
 
