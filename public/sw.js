@@ -1,5 +1,5 @@
-const CACHE = 'health-agent-v1';
-const ASSETS = ['/', '/login', '/styles.css', '/app.js', '/login.js', '/manifest.webmanifest'];
+const CACHE = 'health-agent-v3';
+const ASSETS = ['/', '/login', '/styles.css?v=20261222e', '/app.js?v=20261222e', '/login.js?v=20261222e', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
