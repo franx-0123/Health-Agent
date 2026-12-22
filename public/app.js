@@ -30,7 +30,9 @@ const state = {
   view: 'ask', user: null, chats: [], queue: [], queueStatus: 'pending_human',
   metrics: null, selected: null, status: null,
   style: (() => { try { return localStorage.getItem('health_agent_style') || 'standard'; } catch { return 'standard'; } })(),
+  typing: null,
 };
+let typingTimer = null;
 const meta = {
   ask: ['问答', '先查知识库，答不出就明说'],
   review: ['审核', '外部内容先审后入库'],
@@ -172,6 +174,7 @@ function richText(text) {
   }).join('');
 }
 function answerHtml(a) {
+  const typing = Boolean(state.typing && state.typing.id === a.answer_id);
   const gate = a.gate || {};
   const decision = a.decision === 'REFUSE' ? `<span class="badge bad">${esc(a.refusal_reason || 'REFUSE')}</span>` : `<span class="badge ok">${esc(a.decision)}</span>`;
   const model = a.meta?.generator === 'dsh' ? 'DSH' : '抽取式';
@@ -204,16 +207,37 @@ function answerHtml(a) {
     : '';
   return `<div class="bubble answer">
     <div class="answer-head">${decision}<span class="badge">${esc(model)}</span><span class="badge">V1–V6 ${gate.pass ? '通过' : '未过'}</span>${styleLabel && a.meta?.style !== 'standard' ? `<span class="badge style-badge">${esc(styleLabel)}</span>` : ''}${a.retrieval?.weak_evidence ? '<span class="badge">弱证据</span>' : ''}</div>
-    <div class="answer-body"><div class="summary">${richText(summary)}</div>${answerTexts}${evidence}
-      ${(a.warnings || []).map((w) => `<div class="gate-note">${esc(w)}</div>`).join('')}
+    <div class="answer-body"><div class="summary">${typing ? `<p class="md-p">${esc(state.typing.text.slice(0, state.typing.shown))}<span class="typing-cursor">▍</span></p>` : richText(summary)}</div>${typing ? '' : answerTexts}${typing ? '' : evidence}
+      ${typing ? '' : (a.warnings || []).map((w) => `<div class="gate-note">${esc(w)}</div>`).join('')}
       ${(gate.errors || []).length ? `<div class="gate-note">${gate.errors.map(esc).join('；')}</div>` : ''}
     </div>
     <div class="answer-foot"><span>${esc(a.meta?.total_ms ?? '—')} ms · ${esc(a.meta?.prompt_version || '')}</span>
       <div class="answer-actions">${a.retryQuestion ? `<button data-retry="${esc(a.retryQuestion)}">重试</button>` : ''}<button data-copy>复制</button><button data-rate="up" data-id="${esc(a.answer_id || '')}">有帮助</button><button data-rate="down" data-id="${esc(a.answer_id || '')}">没答到</button></div>
     </div></div>`;
 }
+function stopTyping() {
+  if (typingTimer) { clearInterval(typingTimer); typingTimer = null; }
+  state.typing = null;
+}
+function startTyping(a) {
+  stopTyping();
+  const text = String(a.summary || '').trim();
+  if (text.length < 40) return;
+  state.typing = { id: a.answer_id, text, shown: 0 };
+  typingTimer = setInterval(() => {
+    if (!state.typing) return;
+    state.typing.shown = Math.min(state.typing.text.length, state.typing.shown + 2);
+    if (state.typing.shown >= state.typing.text.length) {
+      clearInterval(typingTimer);
+      typingTimer = null;
+      state.typing = null;
+    }
+    renderChat();
+  }, 30);
+}
 async function ask(question) {
   if (!question.trim()) return;
+  stopTyping();
   state.chats.push({ type: 'user', text: question }, { type: 'loading' });
   renderChat();
   $('#question').value = '';
@@ -221,6 +245,7 @@ async function ask(question) {
     const a = await api('/api/ask', { method: 'POST', body: JSON.stringify({ question, deep: $('#deep').checked, manualExternal: $('#manualExternal').checked, kb: $('#kb-select').value, style: state.style }) });
     state.chats = state.chats.filter((x) => x.type !== 'loading');
     state.chats.push({ type: 'answer', answer: a });
+    startTyping(a);
     renderChat();
   } catch (e) {
     state.chats = state.chats.filter((x) => x.type !== 'loading');

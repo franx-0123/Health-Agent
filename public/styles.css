@@ -82,6 +82,8 @@ h1,h2,h3,p{margin:0}
 .md-li{display:flex;gap:8px;font-size:16px;line-height:1.82;margin:8px 0;color:#26303c}
 .md-num{flex:0 0 auto;color:var(--accent);font-weight:700;min-width:20px}
 .summary strong,.answer-text strong{color:#101827;font-weight:750;background:linear-gradient(180deg,transparent 62%,rgba(47,111,237,.13) 62%);padding:0 1px;border-radius:2px}
+.typing-cursor{color:var(--accent);margin-left:2px;animation:typingBlink .9s step-end infinite}
+@keyframes typingBlink{0%,100%{opacity:1}50%{opacity:0}}
 .answer-text{font-size:16px;line-height:1.85;margin-top:12px;color:#26303c}
 .evidence{margin-top:14px;padding-top:11px;border-top:1px solid rgba(0,0,0,.07)}
 .evidence summary{cursor:pointer;font-size:12px;color:var(--muted);list-style:none;display:flex;align-items:center;gap:5px;user-select:none}
