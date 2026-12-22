@@ -15,6 +15,7 @@ import { fetchExternalUrl } from './fetcher.mjs';
 import { searchWeb } from './search.mjs';
 import { feishuChallenge, feishuMessage, replyFeishu } from './feishu.mjs';
 import { AuthService } from './auth.mjs';
+import { assessHealthQuestion } from './health-safety.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -217,12 +218,67 @@ export function createApp(options = {}) {
         let result;
         try { result = await jwiki.query(question, { k: 20, kb: b.kb || 'primary' }); }
         catch (e) { return json(res, 502, { error: 'jwiki unavailable', detail: String(e.message || e) }); }
-        const decision = decide({ question, result, flags: { manualExternal: Boolean(b.manualExternal), externalEnabled: config.externalEnabled }, maxQueryChars: config.maxQueryChars });
+        let decision = decide({ question, result, flags: { manualExternal: Boolean(b.manualExternal), externalEnabled: config.externalEnabled }, maxQueryChars: config.maxQueryChars });
+        let externalCandidates = [];
+        let externalFallbackNote = '';
+        // 知识库没有可用依据（GAP/SCOPE）时自动联网检索；健康红旗/用药边界不触发联网。
+        const wantsExternal = decision.decision === 'EXTERNAL_ONLY'
+          || decision.decision === 'BOTH'
+          || (decision.decision === 'REFUSE' && ['GAP', 'SCOPE'].includes(decision.refusal_reason));
+        const weakInternal = decision.decision === 'INTERNAL_ONLY'
+          && Boolean(result?.weak_evidence)
+          && ['H0', 'H1'].includes(decision.h);
+        if (config.externalEnabled && (wantsExternal || weakInternal) && !assessHealthQuestion(question).block) {
+          try {
+            const searched = await searchWeb(question, { limit: 3 });
+            const fetched = await Promise.all((searched.results || []).slice(0, 3).map(async (r) => {
+              try {
+                const p = await fetchExternalUrl(r.url, { timeout: 8000, maxBytes: 200000 });
+                return { url: p.url || r.url, title: p.title || r.title, text: p.text || r.snippet || '', publishedAt: p.publishedAt || '' };
+              } catch {
+                return { url: r.url, title: r.title, text: r.snippet || '', publishedAt: '' };
+              }
+            }));
+            externalCandidates = fetched.filter((x) => x.url).map((x, i) => ({
+              title: x.title || x.url,
+              url: x.url,
+              summary: String(x.text || '').replace(/\s+/g, ' ').slice(0, 500),
+              published_at: x.publishedAt || '',
+              date_unknown: !x.publishedAt,
+              source_type: 'media',
+              relevance: i === 0 ? 4 : 3,
+              conflict: false,
+            }));
+            if (externalCandidates.length) {
+              decision = weakInternal
+                ? {
+                  ...decision,
+                  id: 'D5',
+                  decision: 'BOTH',
+                  triggers: [...new Set([...(decision.triggers || []), 'E6'])],
+                  reasons: ['弱证据，自动补充联网检索'],
+                }
+                : {
+                  ...decision,
+                  id: 'D6',
+                  decision: 'EXTERNAL_ONLY',
+                  refusal_reason: null,
+                  triggers: [...new Set([...(decision.triggers || []), 'E6'])],
+                  reasons: ['内部无可用依据，自动联网检索'],
+                };
+            } else {
+              externalFallbackNote = '联网检索没有返回可用结果';
+            }
+          } catch (e) {
+            externalFallbackNote = `联网检索失败：${String(e.message || e).slice(0, 120)}`;
+          }
+        }
         const deep = Boolean(b.deep ?? (config.generator === 'dsh'));
         const answer = await answerQuestion({
-          question, result, decision, client: jwiki, externalCandidates: [],
+          question, result, decision, client: jwiki, externalCandidates,
           channel: b.channel || 'web', generator, deep,
         });
+        if (externalFallbackNote) answer.warnings = [...(answer.warnings || []), externalFallbackNote];
         const row = {
           ts: new Date().toISOString(),
           query_id: answer.answer_id,

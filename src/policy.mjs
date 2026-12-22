@@ -143,7 +143,9 @@ export function evaluateExternal(candidates, { now = Date.now() } = {}) {
       || new Set(list.map((x) => x.url)).size >= 2;
     const ts = Date.parse(String(c.published_at || '').slice(0, 10));
     const ageDays = Number.isFinite(ts) ? (now - ts) / 86400000 : null;
-    const g2 = ageDays !== null && ageDays >= 0 && ageDays <= 730;
+    // 公开网页经常没有可解析的发布日期；自动联网兜底时允许“日期未知”，
+    // 但答案会明确提示核对原文；有日期时仍执行 730 天窗口。
+    const g2 = c.date_unknown === true || (ageDays !== null && ageDays >= 0 && ageDays <= 730);
     const g3 = Number(c.relevance) >= 3;
     const g4 = c.conflict !== true;
     results.push({ ...c, quality: { g1, g2, g3, g4 }, accepted: g1 && g2 && g3 && g4 });

@@ -87,6 +87,8 @@ function refusal(question, decision, reason, meta = {}) {
       ? '这不在本知识库范围内。'
       : reason === 'PRIVACY'
         ? '没有可展示的依据。'
+        : reason === 'EXTERNAL_UNRELIABLE'
+          ? '知识库里没有找到依据，联网检索也没有找到可用结果。'
         : '知识库里没有找到能直接回答这个问题的依据。',
     sections: [],
     conflicts: [],
@@ -218,6 +220,55 @@ export async function answerQuestion({ question, result, decision, client, exter
     }
   }
 
+  // 内部完全没有可用证据时，允许只返回联网检索结果（不写入知识库）。
+  if (decision.decision === 'EXTERNAL_ONLY' || (!items.length && decision.decision === 'BOTH')) {
+    const accepted = evaluateExternal(externalCandidates).filter((c) => c.accepted);
+    if (accepted.length) {
+      const extItems = accepted.map((c) => ({
+        text: String(c.title || c.url || '').slice(0, 160),
+        summary: String(c.summary || '').replace(/\s+/g, ' ').slice(0, 300),
+        sources: [{
+          title: c.title || '',
+          url: c.url || '',
+          published_at: c.published_at || '日期未知',
+          publisher: c.publisher || '',
+          source_type: c.source_type || 'media',
+        }],
+      }));
+      const extWarnings = [];
+      if (healthScope) extWarnings.push(HEALTH_DISCLAIMER);
+      extWarnings.push('以上为联网检索到的外部公开资料，未入库；请核对原文、发布日期与适用范围。');
+      const extAnswer = {
+        answer_id: `ans_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        channel,
+        decision: 'EXTERNAL_ONLY',
+        refusal_reason: null,
+        summary: accepted.map((c) => `${c.title || c.url}：${String(c.summary || '').replace(/\s+/g, ' ').slice(0, 180)}`).join('；').slice(0, 500),
+        sections: [{ source: 'external', title: EXTERNAL_TITLE, items: extItems }],
+        conflicts: [],
+        warnings: extWarnings,
+        retrieval,
+        external: { triggered: true, triggers: decision.triggers || [], quality: accepted[0].quality || {} },
+        meta: {
+          model: 'web-search-fallback',
+          generator: 'external-search',
+          prompt_version: 'answer-v1.3',
+          retrieval_ms: Date.now() - started,
+          generation_ms: 0,
+          total_ms: Date.now() - started,
+          cached: false,
+        },
+        _decision_id: decision.id,
+        _question: question,
+      };
+      extAnswer._gate = validateAnswer(extAnswer, { pages: new Map(), raw: new Map(), question });
+      return extAnswer;
+    }
+    if (decision.decision === 'EXTERNAL_ONLY') {
+      return refusal(question, decision, 'EXTERNAL_UNRELIABLE', { retrieval, triggers: decision.triggers, channel, externalTriggered: true });
+    }
+  }
+
   if (!items.length) {
     return refusal(question, decision, 'WEAK_EVIDENCE', { retrieval, triggers: decision.triggers, channel });
   }
@@ -242,7 +293,7 @@ export async function answerQuestion({ question, result, decision, client, exter
         title: EXTERNAL_TITLE,
         items: accepted.map((c) => ({
           text: String(c.title || c.summary || c.url || '').slice(0, 160),
-          sources: [{ title: c.title || '', url: c.url || '', published_at: c.published_at || '', publisher: c.publisher || '', source_type: c.source_type || '' }],
+          sources: [{ title: c.title || '', url: c.url || '', published_at: c.published_at || '日期未知', publisher: c.publisher || '', source_type: c.source_type || '' }],
         })),
       });
       ext = { triggered: true, triggers: decision.triggers || [], quality: accepted[0].quality || {} };
