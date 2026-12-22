@@ -1,5 +1,26 @@
 import { JwikiClient } from './jwiki-client.mjs';
 
+// 弱证据库不是“有页面就算命中”：topScore 低于 12 的随机片段按无依据处理，
+// 避免“四大法王ef”这类无关输入被低分页面硬接住。
+const WEAK_TOP_SCORE = 12;
+
+// 低分命中还要看“问题词”是否真的出现在候选页里；否则“2026年流感疫苗”
+// 会因为年份/通用词命中一堆 2026 的无关页面。数字、时间词、疑问词先剔除。
+function weakPageRelevant(question, result) {
+  const top = (result?.pages || [])[0];
+  if (!top) return false;
+  const clean = (s) => String(s || '').toLowerCase()
+    .replace(/[0-9０-９]/g, '')
+    .replace(/(什么时候|怎么|什么|如何|为什么|有没有|能不能|可以|应该|吗|呢|的|了|对|有|和|与|及|影响|怎么办|解决|玩意|这是|这个|那个|一下|请问|帮我|告诉|我)/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+  const q = clean(question);
+  const p = clean(`${top.title || ''} ${top.snippet || ''}`);
+  if (q.length < 2 || p.length < 2) return false;
+  const grams = new Set();
+  for (let i = 0; i < q.length - 1; i += 1) grams.add(q.slice(i, i + 2));
+  return [...grams].some((g) => p.includes(g));
+}
+
 /**
  * 多知识库只读注册表。每个库各自一个 JwikiClient，查询可指定单库或 all。
  * 页面带 kb_id / kb_name / page_key，答案层据此回读原文，避免跨库 id 冲突。
@@ -61,7 +82,7 @@ export class KbRegistry {
 
     if (annotated.length === 1) {
       const r = annotated[0];
-      const weak = Boolean(this.def(r.kb_id)?.weakEvidence) && (r.pages || []).length > 0 && (Number(r.topScore) || 0) >= 8;
+      const weak = Boolean(this.def(r.kb_id)?.weakEvidence) && (r.pages || []).length > 0 && (Number(r.topScore) || 0) >= WEAK_TOP_SCORE && weakPageRelevant(question, r);
       return {
         ...r,
         sufficient: Boolean(r.sufficient) || weak,
@@ -71,7 +92,7 @@ export class KbRegistry {
         by_kb: [{ id: r.kb_id, name: r.kb_name, sufficient: Boolean(r.sufficient), pages: (r.pages || []).length, topScore: Number(r.topScore) || 0 }],
       };
     }
-    const eligible = annotated.filter((r) => r.sufficient || (Boolean(this.def(r.kb_id)?.weakEvidence) && (r.pages || []).length > 0 && (Number(r.topScore) || 0) >= 8));
+    const eligible = annotated.filter((r) => r.sufficient || (Boolean(this.def(r.kb_id)?.weakEvidence) && (r.pages || []).length > 0 && (Number(r.topScore) || 0) >= WEAK_TOP_SCORE && weakPageRelevant(question, r)));
     const pages = (eligible.length ? eligible : annotated).flatMap((r) => r.pages || [])
       .sort((a, b) => (Number(b.rankScore ?? b.score) || 0) - (Number(a.rankScore ?? a.score) || 0));
     const seen = new Set();
@@ -79,7 +100,7 @@ export class KbRegistry {
     const max = (key) => Math.max(0, ...annotated.map((r) => Number(r[key]) || 0));
     const sum = (key) => annotated.reduce((n, r) => n + (Number(r[key]) || 0), 0);
     const directSufficient = annotated.some((r) => Boolean(r.sufficient));
-    const weakSufficient = annotated.some((r) => Boolean(this.def(r.kb_id)?.weakEvidence) && (r.pages || []).length > 0 && (Number(r.topScore) || 0) >= 8);
+    const weakSufficient = annotated.some((r) => Boolean(this.def(r.kb_id)?.weakEvidence) && (r.pages || []).length > 0 && (Number(r.topScore) || 0) >= WEAK_TOP_SCORE && weakPageRelevant(question, r));
     return {
       query: question,
       pages: deduped,
