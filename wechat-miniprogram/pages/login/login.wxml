@@ -9,7 +9,10 @@
     <view class="field-label">账号</view>
     <input class="field" value="{{username}}" placeholder="请输入账号" placeholder-class="muted" bindinput="onUsername" confirm-type="next" />
     <view class="field-label">密码</view>
-    <input class="field" value="{{password}}" password="{{true}}" placeholder="请输入密码" placeholder-class="muted" bindinput="onPassword" confirm-type="done" bindconfirm="onLogin" />
+    <view class="field-wrap">
+      <input class="field field-with-eye" value="{{password}}" password="{{!showPassword}}" placeholder="请输入密码" placeholder-class="muted" bindinput="onPassword" confirm-type="done" bindconfirm="onLogin" />
+      <view class="eye-btn" catchtap="onTogglePassword" aria-role="button" aria-label="{{showPassword ? '隐藏密码' : '显示密码'}}">{{showPassword ? '隐藏' : '显示'}}</view>
+    </view>
     <button class="btn-primary" loading="{{loading}}" disabled="{{loading}}" bindtap="onLogin">登录</button>
     <view wx:if="{{error}}" class="login-error">{{error}}</view>
   </view>

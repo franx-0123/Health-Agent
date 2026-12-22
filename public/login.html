@@ -16,7 +16,7 @@
       <p>使用管理员分配的账号进入 Health Agent。</p>
       <form id="login-form">
         <div class="login-field"><label>账号</label><input id="username" autocomplete="username" autofocus /></div>
-        <div class="login-field"><label>密码</label><input id="password" type="password" autocomplete="current-password" /></div>
+        <div class="login-field"><label for="password">密码</label><div class="password-wrap"><input id="password" type="password" autocomplete="current-password" /><button type="button" id="toggle-password" class="eye-web" aria-label="显示密码" aria-pressed="false">显示</button></div></div>
         <button class="login-btn" type="submit">进入</button>
         <div id="login-error" class="login-error"></div>
       </form>

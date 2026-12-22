@@ -4,6 +4,7 @@ Page({
   data: {
     username: '',
     password: '',
+    showPassword: false,
     loading: false,
     error: ''
   },
@@ -20,6 +21,10 @@ Page({
 
   onPassword(e) {
     this.setData({ password: e.detail.value, error: '' });
+  },
+
+  onTogglePassword() {
+    this.setData({ showPassword: !this.data.showPassword });
   },
 
   async onLogin() {

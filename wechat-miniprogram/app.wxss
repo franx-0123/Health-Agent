@@ -79,6 +79,33 @@ page {
   box-sizing: border-box;
 }
 
+.field-wrap {
+  position: relative;
+  margin-bottom: 26rpx;
+}
+
+.field-wrap .field {
+  margin-bottom: 0;
+  padding-right: 128rpx;
+}
+
+.eye-btn {
+  position: absolute;
+  right: 8rpx;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 60rpx;
+  line-height: 60rpx;
+  padding: 0 22rpx;
+  font-size: 24rpx;
+  color: #2f6fed;
+  border-radius: 30rpx;
+}
+
+.eye-btn:active {
+  background: #e8f0ff;
+}
+
 .btn-primary {
   height: 92rpx;
   line-height: 92rpx;

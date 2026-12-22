@@ -1,5 +1,14 @@
 const form = document.getElementById('login-form');
 const err = document.getElementById('login-error');
+const passwordInput = document.getElementById('password');
+const togglePassword = document.getElementById('toggle-password');
+togglePassword.addEventListener('click', () => {
+  const show = passwordInput.type === 'password';
+  passwordInput.type = show ? 'text' : 'password';
+  togglePassword.textContent = show ? '隐藏' : '显示';
+  togglePassword.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+  togglePassword.setAttribute('aria-pressed', String(show));
+});
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   err.textContent = '';
