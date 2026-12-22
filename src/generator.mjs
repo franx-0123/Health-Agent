@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { stylePrompt } from './answer-styles.mjs';
 
 /**
  * DSH headless 生成适配器（保留接口；默认不启用）。
@@ -12,9 +13,11 @@ export class DshHeadlessGenerator {
     this.timeoutMs = timeoutMs;
   }
 
-  _prompt({ question, evidence }) {
+  _prompt({ question, evidence, style = 'standard' }) {
     return [
       '你是 Health Agent 的中文健康问答助手，回答要自然、专业、易懂，不要生硬地复述引文。',
+      `回答风格：${stylePrompt(style)}`,
+      '风格只影响语气和表达，不得改变事实、引用、医疗安全边界或免责声明；不得色情、性化、歧视、诱导依赖或伪造真人身份。',
       '你可以使用以下知识库 MCP 工具核实事实（不要编造工具不存在）：',
       '- mcp__health-kb__kb_list：列出知识库',
       '- mcp__health-kb__kb_query：检索页面，参数 {"query":"...","kb":"primary","k":5}',
@@ -31,7 +34,7 @@ export class DshHeadlessGenerator {
     ].join('\n');
   }
 
-  generate({ question, evidence }) {
+  generate({ question, evidence, style = 'standard' }) {
     return new Promise((resolve, reject) => {
       const child = spawn(this.bin, ['--profile', this.profile, '--permission-mode', 'read-only', '--approval-policy', 'never', '-'], {
         stdio: ['pipe', 'pipe', 'pipe'],
@@ -68,7 +71,7 @@ export class DshHeadlessGenerator {
           reject(new Error(`DSH JSON parse: ${e.message}`));
         }
       });
-      child.stdin.end(this._prompt({ question, evidence }), 'utf8');
+      child.stdin.end(this._prompt({ question, evidence, style }), 'utf8');
     });
   }
 }

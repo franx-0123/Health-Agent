@@ -1,5 +1,6 @@
 import { validateAnswer, evaluateExternal } from './policy.mjs';
 import { assessHealthQuestion, isHealthScope, HEALTH_DISCLAIMER } from './health-safety.mjs';
+import { normalizeStyle } from './answer-styles.mjs';
 
 const INTERNAL_TITLE = '【来自当前知识库】';
 const EXTERNAL_TITLE = '【来自外部公开资料 · 未入库】';
@@ -114,8 +115,9 @@ function refusal(question, decision, reason, meta = {}) {
  * 抽取式生成器：只搬页面里已校验的「」引文；不编造。
  * 生产可替换为 DSH headless；本函数的输出契约不变。
  */
-export async function answerQuestion({ question, result, decision, client, externalCandidates = [], channel = 'web', generator = null, deep = false }) {
+export async function answerQuestion({ question, result, decision, client, externalCandidates = [], channel = 'web', generator = null, deep = false, style = 'standard' }) {
   const started = Date.now();
+  const answerStyle = normalizeStyle(style);
   const retrieval = {
     sufficient: Boolean(result?.sufficient),
     h_level: decision?.h || null,
@@ -202,6 +204,7 @@ export async function answerQuestion({ question, result, decision, client, exter
       const compactRaw = Object.fromEntries([...rawTexts.entries()].map(([id, text]) => [id, String(text).slice(0, 1600)]));
       generated = await generator.generate({
         question,
+        style: answerStyle,
         evidence: {
           pages: pages.map((p) => ({ id: p.id, kb_id: p.kb_id, title: p.title, sources: pageMeta.get(pageKey(p))?.sources || [] })),
           raw: compactRaw,
@@ -256,6 +259,7 @@ export async function answerQuestion({ question, result, decision, client, exter
         try {
           const g = await generator.generate({
             question,
+            style: answerStyle,
             evidence: {
               pages: [],
               raw: {},
@@ -286,6 +290,7 @@ export async function answerQuestion({ question, result, decision, client, exter
         meta: {
           model: extGenerated ? 'dsh-headless' : 'web-search-fallback',
           generator: extGenerated ? 'dsh' : 'external-search',
+          style: answerStyle,
           prompt_version: 'answer-v1.3',
           retrieval_ms: Date.now() - started,
           generation_ms: 0,
@@ -354,6 +359,7 @@ export async function answerQuestion({ question, result, decision, client, exter
     meta: {
       model: generationNote === 'dsh' ? 'dsh-headless' : 'extractive-v1',
       generator: generationNote,
+      style: answerStyle,
       prompt_version: 'answer-v1.3',
       retrieval_ms: Date.now() - started,
       generation_ms: 0,

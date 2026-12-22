@@ -16,6 +16,7 @@ import { searchWeb } from './search.mjs';
 import { feishuChallenge, feishuMessage, replyFeishu } from './feishu.mjs';
 import { AuthService } from './auth.mjs';
 import { assessHealthQuestion } from './health-safety.mjs';
+import { normalizeStyle } from './answer-styles.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -279,9 +280,10 @@ export function createApp(options = {}) {
         // 用户要求问答界面全部由 DSH 生成：只要服务端配置了 DSH generator，
         // 就强制走 DSH；b.deep 仅保留给旧客户端兼容，不再降级为抽取式。
         const deep = Boolean(generator);
+        const style = normalizeStyle(b.style);
         const answer = await answerQuestion({
           question, result, decision, client: jwiki, externalCandidates,
-          channel: b.channel || 'web', generator, deep,
+          channel: b.channel || 'web', generator, deep, style,
         });
         if (externalFallbackNote) answer.warnings = [...(answer.warnings || []), externalFallbackNote];
         const row = {

@@ -8,10 +8,12 @@ const fmt = (iso) => {
 };
 const pct = (v) => `${Math.round((Number(v) || 0) * 100)}%`;
 const roleName = (r) => ({ admin: '管理员', reviewer: '审核员', medical_reviewer: '医学审核', user: '普通用户' }[r] || r);
+const STYLE_LABELS = { standard: '标准', yujie: '御姐', mengnan: '猛男', loli: '萝莉', girlfriend: '女朋友' };
 
 const state = {
   view: 'ask', user: null, chats: [], queue: [], queueStatus: 'pending_human',
   metrics: null, selected: null, status: null,
+  style: (() => { try { return localStorage.getItem('health_agent_style') || 'standard'; } catch { return 'standard'; } })(),
 };
 const meta = {
   ask: ['问答', '先查知识库，答不出就明说'],
@@ -105,6 +107,7 @@ function answerHtml(a) {
   const gate = a.gate || {};
   const decision = a.decision === 'REFUSE' ? `<span class="badge bad">${esc(a.refusal_reason || 'REFUSE')}</span>` : `<span class="badge ok">${esc(a.decision)}</span>`;
   const model = a.meta?.generator === 'dsh' ? 'DSH' : '抽取式';
+  const styleLabel = STYLE_LABELS[a.meta?.style] || '';
   const summary = String(a.summary || '').trim();
   const mainTexts = [];
   const evidenceGroups = [];
@@ -131,7 +134,7 @@ function answerHtml(a) {
     ? `<details class="evidence"><summary>查看依据（${evidenceCount} 条）</summary><div class="evidence-body">${evidenceGroups.join('')}</div></details>`
     : '';
   return `<div class="bubble answer">
-    <div class="answer-head">${decision}<span class="badge">${esc(model)}</span><span class="badge">V1–V6 ${gate.pass ? '通过' : '未过'}</span>${a.retrieval?.weak_evidence ? '<span class="badge">弱证据</span>' : ''}</div>
+    <div class="answer-head">${decision}<span class="badge">${esc(model)}</span><span class="badge">V1–V6 ${gate.pass ? '通过' : '未过'}</span>${styleLabel && a.meta?.style !== 'standard' ? `<span class="badge style-badge">${esc(styleLabel)}</span>` : ''}${a.retrieval?.weak_evidence ? '<span class="badge">弱证据</span>' : ''}</div>
     <div class="answer-body"><p class="summary">${esc(summary)}</p>${answerTexts}${evidence}
       ${(a.warnings || []).map((w) => `<div class="gate-note">${esc(w)}</div>`).join('')}
       ${(gate.errors || []).length ? `<div class="gate-note">${gate.errors.map(esc).join('；')}</div>` : ''}
@@ -146,7 +149,7 @@ async function ask(question) {
   renderChat();
   $('#question').value = '';
   try {
-    const a = await api('/api/ask', { method: 'POST', body: JSON.stringify({ question, deep: $('#deep').checked, manualExternal: $('#manualExternal').checked, kb: $('#kb-select').value }) });
+    const a = await api('/api/ask', { method: 'POST', body: JSON.stringify({ question, deep: $('#deep').checked, manualExternal: $('#manualExternal').checked, kb: $('#kb-select').value, style: state.style }) });
     state.chats = state.chats.filter((x) => x.type !== 'loading');
     state.chats.push({ type: 'answer', answer: a });
     renderChat();
@@ -353,6 +356,18 @@ $('#chat').addEventListener('click', (e) => {
   if (rate) api('/api/feedback', { method: 'POST', body: JSON.stringify({ answer_id: rate.dataset.id, rating: rate.dataset.rate }) }).then(() => toast('已记录', 'good')).catch((e) => toast(e.message, 'bad'));
 });
 $('#new-chat').addEventListener('click', () => { state.chats = []; renderChat(); });
+function syncStyleBar() {
+  $$('#style-bar .style-pill').forEach((b) => b.classList.toggle('active', b.dataset.style === state.style));
+}
+$('#style-bar').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-style]');
+  if (!b) return;
+  state.style = STYLE_LABELS[b.dataset.style] ? b.dataset.style : 'standard';
+  try { localStorage.setItem('health_agent_style', state.style); } catch {}
+  syncStyleBar();
+  toast(`回答风格：${STYLE_LABELS[state.style]}`, 'good');
+});
+syncStyleBar();
 $('#refresh-queue').addEventListener('click', loadReview);
 $('#queue-filter').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-status]'); if (!b) return;
