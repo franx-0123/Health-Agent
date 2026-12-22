@@ -55,3 +55,32 @@ wechat-miniprogram/
 - 没有历史记录/收藏/语音输入；当前会话仅在内存，退出页面即丢；
 - 不能替代医生；急症会由服务端返回安全提示；
 - 没有 AppID 和 HTTPS 域名时只能本地调试，不能发布或真机预览。
+
+## 六、自动上传（拿到 AppID + 上传密钥后）
+
+微信不给个人开发者“免审核自动发布”的 API；可以自动化的是“上传代码 / 生成预览二维码”，
+提交审核和最终发布仍要在微信公众平台由管理员操作。
+
+1. 微信公众平台 → 开发管理 → 开发设置 → 小程序代码上传 → 生成并下载上传密钥 `.key`；
+2. 把执行机器公网 IP 加入上传密钥 IP 白名单；
+3. 把 `config.js` 改成 HTTPS 域名，`project.config.json` 的 `appid` 改成你的 AppID；
+4. 在本机运行：
+
+```powershell
+cd D:\script\ai\answer-agent
+npm install --no-save miniprogram-ci
+$env:WECHAT_APPID='wx你的AppID'
+$env:WECHAT_PRIVATE_KEY='D:\path\to\private.key'
+$env:WECHAT_VERSION='1.0.0'
+$env:WECHAT_DESC='Health Agent 首版'
+node scripts\wechat-ci.mjs
+```
+
+可选预览二维码：
+
+```powershell
+$env:WECHAT_ACTION='preview'
+node scripts\wechat-ci.mjs
+```
+
+成功后到微信公众平台 → 版本管理 → 开发版本 → 提交审核 → 审核通过 → 发布。
