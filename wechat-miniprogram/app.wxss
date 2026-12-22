@@ -179,6 +179,7 @@ page {
 
 .chat-scroll {
   flex: 1;
+  height: 0;
   overflow: hidden;
   padding: 0 28rpx;
   box-sizing: border-box;
