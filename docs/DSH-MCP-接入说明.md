@@ -8,9 +8,29 @@
 
 DSH headless profile：`/root/.dsh/profiles/headless/cordis.patch.yml`
 
-已挂载的 MCP：
+模型 provider：火山引擎 Ark CodingPlan，`deepseek-v4-1-flash-261214`（DeepSeek V4.1 Flash）。
 
 ```yaml
+- id: llm-pi-ai
+  name: "@deepseek-ai/dsh-llm-pi-ai"
+  config:
+    providers:
+      ark:
+        displayName: Volcengine Ark (CodingPlan)
+        apiKeyEnv: ARK_API_KEY
+        api: openai-completions
+        baseURL: https://ark.cn-beijing.volces.com/api/coding/v3
+        models:
+          - id: deepseek-v4-1-flash-261214
+            name: DeepSeek V4.1 Flash
+            contextWindow: 1048576
+            maxTokens: 393216
+            input: [text]
+- id: agent-default-model
+  config:
+    provider: ark
+    model: deepseek-v4-1-flash-261214
+    reasoningEffort: high
 - insert:
     - id: mcp-health-kb
       name: "@deepseek-ai/dsh-mcp-client"
@@ -30,6 +50,8 @@ DSH headless profile：`/root/.dsh/profiles/headless/cordis.patch.yml`
         toolCallTimeoutMs: 60000
 ```
 
+`ARK_API_KEY` 只放在远端 `/etc/health-agent.env`（chmod 600），不写入仓库。
+
 DSH 启动后会看到：
 
 ```text
@@ -46,29 +68,6 @@ mcp__health-kb__external_search
 返回：[{"id":"health","name":"健康知识库","primary":true},{"id":"system","name":"系统管理部知识库","primary":false}]
 ```
 
-## 模型 provider 说明（重要）
-
-服务端的原 Ark key（`ARK_API_KEY`）目前：
-
-- CodingPlan：`InvalidSubscription`（过期/未订阅）；
-- 标准 `/api/v3`：账号下所有模型均为 `ModelNotOpen` / `NotFound`。
-
-因此当前 DSH 的模型 provider 临时走：
-
-```text
-server DSH -> http://127.0.0.1:3425/v1 -> 本机 Magpie -> 模型
-```
-
-`127.0.0.1:3425` 是本机通过 SSH 反向隧道映射到服务端的 Magpie 网关，隧道进程由本机 `work/magpie_tunnel.py` 维护。
-
-这意味着：
-
-- **本机 Magpie 和隧道运行期间**，DSH 回答可用；
-- 本机关机/休眠/隧道断开后，DSH 调用会失败，服务端会回退抽取式（或报错）；
-- 这不是长期生产方案。长期方案二选一：
-  1. 在火山 Ark 控制台续费 CodingPlan，或开通任意一个模型，把 `ARK_API_KEY` 换成有效 key，然后把 provider 切回 Ark；
-  2. 在服务器本机部署一个稳定的 OpenAI 兼容模型网关，替换 `baseURL`。
-
 ## 问答链路
 
 ```text
@@ -83,19 +82,23 @@ Web/小程序 /api/ask
 ```
 
 - `ANSWER_GENERATOR=dsh`；
-- UI 的“AI 生成（DSH）”已默认勾选并禁用降级；
-- `/api/ask` 在配置了 DSH generator 时强制 `deep=true`，不再因前端传 `deep:false` 走抽取式；
+- UI 的“AI 生成（DSH）”默认勾选并禁用降级；
+- `/api/ask` 在配置了 DSH generator 时强制 `deep=true`；
 - DSH 返回的 `summary` 优先于抽取式 `summary`；引用仍保留服务端校验；
 - 知识库无依据时，DSH 使用外部检索生成回答，并明确标注“未入库”。
+
+## 风格
+
+顶部可选：标准 / 御姐 / 猛男 / 萝莉 / 女朋友。`style` 随 `/api/ask` 传入，DSH prompt 按 persona 生成；风格只改变语气，不改变事实、引用、医疗安全边界。
 
 ## 验证记录
 
 ```text
-POST /api/ask {"question":"高血压对血管有什么影响","kb":"health"}
-→ model=dsh-headless, generator=dsh, gate=True
-→ 自然语言回答约 20.7s
+POST /api/ask {"question":"高血压对血管有什么影响","style":"yujie"}
+→ model=dsh-headless, generator=dsh, style=yujie, gate=True
+→ 34.8s；自然语言御姐风回答
 
-POST /api/ask {"question":"2026年流感疫苗什么时候打","kb":"health"}
+POST /api/ask {"question":"2026年流感疫苗什么时候打"}
 → decision=EXTERNAL_ONLY, model=dsh-headless, generator=dsh
-→ 自然语言回答约 59.4s，标注外部资料未入库
+→ 外部资料未入库提示
 ```
