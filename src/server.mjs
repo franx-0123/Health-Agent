@@ -97,7 +97,7 @@ export function createApp(options = {}) {
     userPassword: config.userPassword,
   });
   const generator = options.generator || (config.generator === 'dsh'
-    ? new DshHeadlessGenerator({ bin: config.dshBin, profile: config.dshProfile, timeoutMs: 60000 })
+    ? new DshHeadlessGenerator({ bin: config.dshBin, profile: config.dshProfile, timeoutMs: 120000 })
     : null);
   const review = options.review || new ReviewService({ store, jwiki, ingestFn: options.ingestFn || null });
 
@@ -276,7 +276,9 @@ export function createApp(options = {}) {
             externalFallbackNote = `联网检索失败：${String(e.message || e).slice(0, 120)}`;
           }
         }
-        const deep = Boolean(b.deep ?? (config.generator === 'dsh'));
+        // 用户要求问答界面全部由 DSH 生成：只要服务端配置了 DSH generator，
+        // 就强制走 DSH；b.deep 仅保留给旧客户端兼容，不再降级为抽取式。
+        const deep = Boolean(generator);
         const answer = await answerQuestion({
           question, result, decision, client: jwiki, externalCandidates,
           channel: b.channel || 'web', generator, deep,
