@@ -44,21 +44,27 @@
 
           <text class="summary" user-select>{{item.answer.summary}}</text>
 
-          <block wx:if="{{item.answer.sections && item.answer.sections.length}}">
-            <view wx:for="{{item.answer.sections}}" wx:for-item="sec" wx:for-index="si" class="section">
-              <text class="section-title">{{sec.title}}</text>
-              <block wx:for="{{sec.items}}" wx:for-item="it" wx:for-index="ii">
-                <text wx:if="{{it.text}}" class="section-text" user-select>{{it.text}}</text>
-                <block wx:for="{{it.citations}}" wx:for-item="c" wx:for-index="ci">
-                  <view class="cite">
-                    <text class="cite-id">{{c.raw_id}}</text>
-                    <text>「{{c.quote}}」</text>
-                    <text class="cite-meta">{{c.kb_name || ''}} {{c.page_title || ''}}</text>
-                  </view>
-                </block>
-              </block>
-            </view>
+          <block wx:if="{{item.answer.mainTexts && item.answer.mainTexts.length}}">
+            <text wx:for="{{item.answer.mainTexts}}" wx:for-item="mt" wx:for-index="mi" class="answer-text" user-select>{{mt}}</text>
           </block>
+
+          <view wx:if="{{item.citationCount}}" class="evidence-toggle" data-id="{{item.id}}" bindtap="onToggleEvidence">{{item.evidenceLabel}}</view>
+
+          <view wx:if="{{item.showEvidence}}" class="evidence-body">
+            <block wx:for="{{item.answer.sections}}" wx:for-item="sec" wx:for-index="si">
+              <block wx:for="{{sec.items}}" wx:for-item="it" wx:for-index="ii">
+                <view wx:for="{{it.citations}}" wx:for-item="c" wx:for-index="ci" class="cite">
+                  <text class="cite-id">{{c.raw_id}}</text>
+                  <text>「{{c.quote}}」</text>
+                  <text class="cite-meta">{{c.kb_name || ''}} {{c.page_title || ''}}</text>
+                </view>
+                <view wx:for="{{it.sources}}" wx:for-item="src" wx:for-index="xi" class="cite">
+                  <text class="cite-id">URL</text>
+                  <text>{{src.url}}</text>
+                </view>
+              </block>
+            </block>
+          </view>
 
           <block wx:if="{{item.answer.warnings && item.answer.warnings.length}}">
             <view wx:for="{{item.answer.warnings}}" wx:for-item="w" wx:for-index="wi" class="warn">{{w}}</view>
