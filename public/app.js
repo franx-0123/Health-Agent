@@ -143,12 +143,12 @@ function syncLoadingTicker() {
 }
 
 function scrollChatToBottom() {
-  // 页面滚动容器是 window，不是 #chat；回车/发送后把页面滚到最新一条。
+  // 外壳固定：真正滚动的是 #screen；顶部、输入区和 Tabbar 不再随页面滚动。
   const chat = $('#chat');
   if (chat) chat.scrollTop = chat.scrollHeight;
   const go = () => {
-    const top = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
-    window.scrollTo({ top, behavior: 'smooth' });
+    const screen = $('#screen');
+    if (screen) screen.scrollTop = screen.scrollHeight;
   };
   requestAnimationFrame(() => { go(); requestAnimationFrame(go); });
 }

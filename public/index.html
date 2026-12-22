@@ -2,13 +2,13 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content" />
   <meta name="theme-color" content="#f6f6f4" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="stylesheet" href="/styles.css" />
   <title>Health Agent</title>
 </head>
-<body>
+<body class="app-body">
   <svg class="sprite" aria-hidden="true">
     <symbol id="tab-chat" viewBox="0 0 24 24"><path d="M4 5.5h16v10.5H9l-5 4V5.5z"/></symbol>
     <symbol id="tab-doc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
@@ -25,7 +25,7 @@
       <button id="new-chat" class="create-btn">＋ 新对话</button>
     </header>
 
-    <main class="screen">
+    <main class="screen" id="screen">
       <section id="view-ask" class="view">
         <div id="must-banner" class="must-banner hidden"><span>当前使用的是初始密码，建议先修改。</span><button id="banner-password">去修改</button></div>
         <div class="style-bar" id="style-bar" role="group" aria-label="回答风格">
