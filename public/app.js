@@ -88,7 +88,18 @@ function renderChat() {
     if (m.type === 'loading') return `<div class="msg"><div class="bubble muted">正在查知识库…</div></div>`;
     return `<div class="msg">${answerHtml(m.answer)}</div>`;
   }).join('');
-  chat.scrollTop = chat.scrollHeight;
+  scrollChatToBottom();
+}
+
+function scrollChatToBottom() {
+  // 页面滚动容器是 window，不是 #chat；回车/发送后把页面滚到最新一条。
+  const chat = $('#chat');
+  if (chat) chat.scrollTop = chat.scrollHeight;
+  const go = () => {
+    const top = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+    window.scrollTo({ top, behavior: 'smooth' });
+  };
+  requestAnimationFrame(() => { go(); requestAnimationFrame(go); });
 }
 function answerHtml(a) {
   const gate = a.gate || {};
