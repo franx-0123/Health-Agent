@@ -1,0 +1,16 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/chat/chat"
+  ],
+  "window": {
+    "navigationBarTitleText": "Health Agent",
+    "navigationBarBackgroundColor": "#f6f6f4",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f6f6f4",
+    "backgroundTextStyle": "light",
+    "enablePullDownRefresh": false
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}
