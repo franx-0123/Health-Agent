@@ -220,7 +220,8 @@ h1,h2,h3,p{margin:0}
 .eye-web:hover{background:var(--soft)}
 .login-btn{width:100%;border:0;border-radius:99px;background:var(--accent);color:#fff;padding:12px;font-weight:600;margin-top:8px}
 .login-error{color:var(--bad);font-size:12px;min-height:18px;margin-top:10px}
-.login-hint{color:var(--muted);font-size:12px;margin-top:22px;line-height:1.9;letter-spacing:.01em}
+.login-card .login-hint{display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.9;letter-spacing:.04em;margin:24px 0 0;padding-top:18px;border-top:1px solid var(--line)}
+.login-hint span{display:block;white-space:nowrap}
 
 @media(min-width:761px){
   .app{box-shadow:0 0 0 1px rgba(0,0,0,.03)}
