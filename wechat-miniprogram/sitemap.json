@@ -1,0 +1,9 @@
+{
+  "desc": "Health Agent 小程序页面索引",
+  "rules": [
+    {
+      "action": "allow",
+      "page": "*"
+    }
+  ]
+}
