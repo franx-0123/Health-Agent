@@ -171,6 +171,9 @@ h1,h2,h3,p{margin:0}
 .login-card p{color:var(--muted);font-size:13px;margin-bottom:22px}
 .login-field{display:grid;gap:6px;margin-bottom:12px}.login-field label{font-size:11px;color:var(--muted)}
 .login-field input{border:1px solid var(--line2);background:var(--bg);border-radius:99px;padding:12px 15px;outline:none}
+.password-wrap{position:relative}.password-wrap input{width:100%;box-sizing:border-box;padding-right:58px}
+.eye-web{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--accent);font-size:12px;padding:8px 10px;cursor:pointer;border-radius:99px}
+.eye-web:hover{background:var(--soft)}
 .login-btn{width:100%;border:0;border-radius:99px;background:var(--accent);color:#fff;padding:12px;font-weight:600;margin-top:8px}
 .login-error{color:var(--bad);font-size:12px;min-height:18px;margin-top:10px}
 .login-hint{color:var(--faint);font-size:11px;margin-top:18px;line-height:1.7}
