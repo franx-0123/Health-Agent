@@ -89,10 +89,10 @@ async function getKbs() {
   return request('/api/kbs');
 }
 
-async function ask(question, kb) {
+async function ask(question, kb, style) {
   return request('/api/ask', {
     method: 'POST',
-    data: { question, kb: kb || 'primary', deep: false, channel: 'wechat-miniprogram' }
+    data: { question, kb: kb || 'primary', deep: true, channel: 'wechat-miniprogram', style: style || 'standard' }
   });
 }
 
