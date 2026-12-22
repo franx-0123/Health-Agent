@@ -1,0 +1,46 @@
+# Remote DSH headless profile: Volcengine Ark CodingPlan + Health Agent KB MCP.
+# ARK_API_KEY is provided through /etc/health-agent.env; no secret stored here.
+- id: llm-pi-ai
+  name: "@deepseek-ai/dsh-llm-pi-ai"
+  config:
+    providers:
+      ark:
+        displayName: Volcengine Ark (CodingPlan)
+        apiKeyEnv: ARK_API_KEY
+        api: openai-completions
+        baseURL: https://ark.cn-beijing.volces.com/api/coding/v3
+        models:
+          - id: deepseek-v4-1-flash-261214
+            name: DeepSeek V4.1 Flash
+            contextWindow: 1048576
+            maxTokens: 393216
+            input: [text]
+            reasoningEfforts:
+              "off": none
+              low: low
+              high: high
+              max: max
+        streamIdleTimeoutMs: 600000
+        defaultMaxTokens: 131072
+- id: agent-default-model
+  config:
+    provider: ark
+    model: deepseek-v4-1-flash-261214
+    reasoningEffort: high
+- insert:
+    - id: mcp-health-kb
+      name: "@deepseek-ai/dsh-mcp-client"
+      config:
+        serverName: health-kb
+        transport: stdio
+        command: /usr/local/bin/node
+        args:
+          - /opt/jwiki-answer-agent/src/mcp-gateway.mjs
+        cwd: /opt/jwiki-answer-agent
+        env:
+          JWIKI_KB: /opt/health-kb
+          JWIKI_KBS_FILE: /opt/jwiki-answer-agent/config/kbs.json
+          EXTERNAL_ENABLED: "1"
+          NODE_ENV: production
+        failOnStartupError: true
+        toolCallTimeoutMs: 60000
