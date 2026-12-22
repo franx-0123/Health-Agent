@@ -5,7 +5,6 @@ import crypto from 'node:crypto';
 const ROLES = ['user', 'reviewer', 'medical_reviewer', 'admin'];
 const COOKIE = 'jwiki_session';
 const SESSION_MS = 8 * 60 * 60 * 1000;
-const DEFAULT_PASSWORDS = { admin: 'Jwiki@2026', reviewer: 'Review@2026', user: 'User@2026' };
 
 function ensureDir(dir) { fs.mkdirSync(dir, { recursive: true }); }
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
@@ -19,7 +18,7 @@ function verifyPassword(password, salt, hash) {
 function id() { return `u_${crypto.randomBytes(6).toString('hex')}`; }
 
 export class AuthService {
-  constructor({ dataDir, adminPassword = 'Jwiki@2026', reviewerPassword = 'Review@2026', userPassword = 'User@2026' } = {}) {
+  constructor({ dataDir, adminPassword = '', reviewerPassword = '', userPassword = '' } = {}) {
     ensureDir(dataDir);
     this.file = path.join(dataDir, 'users.json');
     this.sessions = new Map();
@@ -32,15 +31,19 @@ export class AuthService {
       const data = JSON.parse(fs.readFileSync(this.file, 'utf8'));
       if (Array.isArray(data.users) && data.users.length) return;
     }
+    if (!passwords.adminPassword) throw new Error('JWIKI_ADMIN_PASSWORD required for first run');
+    const randomPassword = () => crypto.randomBytes(12).toString('base64url');
+    const reviewerPassword = passwords.reviewerPassword || randomPassword();
+    const userPassword = passwords.userPassword || randomPassword();
     const now = new Date().toISOString();
     const seeds = [
       ['admin', '管理员', 'admin', passwords.adminPassword],
-      ['reviewer', '审核员', 'reviewer', passwords.reviewerPassword],
-      ['user', '普通用户', 'user', passwords.userPassword],
+      ['reviewer', '审核员', 'reviewer', reviewerPassword],
+      ['user', '普通用户', 'user', userPassword],
     ];
     const users = seeds.map(([username, name, role, password]) => {
       const p = hashPassword(password);
-      return { id: id(), username, name, role, salt: p.salt, password_hash: p.hash, must_change: password === DEFAULT_PASSWORDS[role], created_at: now };
+      return { id: id(), username, name, role, salt: p.salt, password_hash: p.hash, must_change: String(password).length < 12, created_at: now };
     });
     fs.writeFileSync(this.file, JSON.stringify({ users }, null, 2) + '\n', { mode: 0o600 });
     fs.chmodSync(this.file, 0o600);
