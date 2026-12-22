@@ -1,8 +1,8 @@
 {
-  "sha256": "04094e52e8ad3fc473f1ca548ebdebed75ab0f356389219e419495f2a8f85d42",
-  "notes": "新版本 1.0.1：支持应用内在线检查与更新，更新后自动进入新版；修复历史问题。",
-  "versionCode": 2,
-  "versionName": "1.0.1",
-  "url": "http://101.42.44.195:8787/downloads/health-agent-v1.0.1.apk",
-  "size": 3115364
+  "sha256": "",
+  "notes": "新版本 1.0.2：修复旧页面缓存问题；启动时清理 WebView 缓存，加载最新紧凑布局与流式回答。",
+  "versionCode": 3,
+  "versionName": "1.0.2",
+  "url": "http://101.42.44.195:8787/downloads/health-agent-v1.0.2.apk",
+  "size": 0
 }
