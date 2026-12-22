@@ -230,7 +230,10 @@ export function createApp(options = {}) {
           && ['H0', 'H1'].includes(decision.h);
         if (config.externalEnabled && (wantsExternal || weakInternal) && !assessHealthQuestion(question).block) {
           try {
-            const searched = await searchWeb(question, { limit: 3 });
+            // 年份单独保留会让搜索引擎只抓“2026年”页面；把年份从检索词里拿掉，
+            // 保留原始问题给用户，结果仍由外部来源卡片标注日期。
+            const searchQuery = String(question).replace(/20\d{2}\s*年?/g, ' ').trim() || question;
+            const searched = await searchWeb(searchQuery, { limit: 3 });
             const fetched = await Promise.all((searched.results || []).slice(0, 3).map(async (r) => {
               try {
                 const p = await fetchExternalUrl(r.url, { timeout: 8000, maxBytes: 200000 });
