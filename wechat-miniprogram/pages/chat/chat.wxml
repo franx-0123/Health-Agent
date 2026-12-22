@@ -5,6 +5,9 @@
       <text class="chat-title">Health Agent</text>
     </view>
     <view class="chat-actions">
+      <picker mode="selector" range="{{styles}}" range-key="label" value="{{styleIndex}}" bindchange="onStyleChange">
+        <view class="kb-picker style-picker">风格：{{styleLabel}} ▾</view>
+      </picker>
       <picker mode="selector" range="{{kbs}}" range-key="name" value="{{kbIndex}}" bindchange="onKbChange">
         <view class="kb-picker">{{kbName}} ▾</view>
       </picker>
