@@ -23,11 +23,22 @@ const meta = {
 };
 
 async function api(path, options = {}) {
-  const r = await fetch(path, {
-    ...options,
-    credentials: 'same-origin',
-    headers: { 'content-type': 'application/json', ...(options.headers || {}) },
-  });
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 110000);
+  let r;
+  try {
+    r = await fetch(path, {
+      ...options,
+      signal: ctrl.signal,
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json', ...(options.headers || {}) },
+    });
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw new Error('请求超时（约 110 秒），请稍后重试');
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
   if (r.status === 401) { location.href = '/login'; throw new Error('未登录'); }
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.detail || data.error || `HTTP ${r.status}`);
@@ -87,7 +98,7 @@ function renderChat() {
   if (!state.chats.length) { chat.innerHTML = welcome(); return; }
   chat.innerHTML = state.chats.map((m) => {
     if (m.type === 'user') return `<div class="msg user"><div class="bubble">${esc(m.text)}</div></div>`;
-    if (m.type === 'loading') return `<div class="msg"><div class="bubble muted">正在查知识库…</div></div>`;
+    if (m.type === 'loading') return `<div class="msg"><div class="bubble muted">AI 正在思考（约 20–40 秒）…</div></div>`;
     return `<div class="msg">${answerHtml(m.answer)}</div>`;
   }).join('');
   scrollChatToBottom();
@@ -155,7 +166,11 @@ async function ask(question) {
     renderChat();
   } catch (e) {
     state.chats = state.chats.filter((x) => x.type !== 'loading');
-    state.chats.push({ type: 'answer', answer: { decision: 'REFUSE', refusal_reason: 'REQUEST_FAILED', summary: e.message, sections: [], meta: {} } });
+    const raw = String(e && e.message || e || '');
+    const message = /failed to fetch|networkerror|load failed|network request failed/i.test(raw)
+      ? '请求没有完成：网络连接中断，或等待时间过长。请检查网络后重试；如果多次失败，告诉我发生时间，我查服务端日志。'
+      : `请求失败：${raw || '未知错误'}`;
+    state.chats.push({ type: 'answer', answer: { decision: 'REFUSE', refusal_reason: 'REQUEST_FAILED', summary: message, sections: [], meta: {} } });
     renderChat();
   }
 }
@@ -356,6 +371,17 @@ $('#chat').addEventListener('click', (e) => {
   if (rate) api('/api/feedback', { method: 'POST', body: JSON.stringify({ answer_id: rate.dataset.id, rating: rate.dataset.rate }) }).then(() => toast('已记录', 'good')).catch((e) => toast(e.message, 'bad'));
 });
 $('#new-chat').addEventListener('click', () => { state.chats = []; renderChat(); });
+function syncModeOptions() {
+  const open = $('#ask-form').classList.contains('options-open');
+  const btn = $('#mode-toggle');
+  btn.textContent = open ? '收起 ▴' : '选项 ▾';
+  btn.setAttribute('aria-expanded', String(open));
+}
+$('#mode-toggle').addEventListener('click', () => {
+  $('#ask-form').classList.toggle('options-open');
+  syncModeOptions();
+});
+syncModeOptions();
 function syncStyleBar() {
   $$('#style-bar .style-pill').forEach((b) => b.classList.toggle('active', b.dataset.style === state.style));
 }
