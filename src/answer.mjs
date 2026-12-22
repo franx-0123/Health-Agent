@@ -213,6 +213,10 @@ export async function answerQuestion({ question, result, decision, client, exter
       if (fromDsh.length) {
         items.length = 0;
         items.push(...fromDsh.slice(0, 3));
+      }
+      // DSH 可能只返回自然语言回答（items 为空）：保留服务端检索到的可校验引用，
+      // 只用 DSH 的 summary 替换生硬拼接；这样知识库引用仍逐字可核验。
+      if (String(generated?.summary || '').trim()) {
         generationNote = 'dsh';
       }
     } catch (e) {
@@ -238,20 +242,41 @@ export async function answerQuestion({ question, result, decision, client, exter
       const extWarnings = [];
       if (healthScope) extWarnings.push(HEALTH_DISCLAIMER);
       extWarnings.push('以上为联网检索到的外部公开资料，未入库；请核对原文、发布日期与适用范围。');
+      let extGenerated = null;
+      if (generator && deep) {
+        try {
+          const g = await generator.generate({
+            question,
+            evidence: {
+              pages: [],
+              raw: {},
+              external: accepted.map((c) => ({
+                title: c.title || '',
+                url: c.url || '',
+                summary: c.summary || '',
+                published_at: c.published_at || '日期未知',
+              })),
+            },
+          });
+          if (String(g?.summary || '').trim()) extGenerated = String(g.summary).trim().slice(0, 3000);
+        } catch (e) {
+          extWarnings.push(`DSH 外部回答生成失败，回退外部摘要：${String(e.message || e).slice(0, 120)}`);
+        }
+      }
       const extAnswer = {
         answer_id: `ans_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         channel,
         decision: 'EXTERNAL_ONLY',
         refusal_reason: null,
-        summary: accepted.map((c) => `${c.title || c.url}：${String(c.summary || '').replace(/\s+/g, ' ').slice(0, 180)}`).join('；').slice(0, 500),
+        summary: extGenerated || accepted.map((c) => `${c.title || c.url}：${String(c.summary || '').replace(/\s+/g, ' ').slice(0, 180)}`).join('；').slice(0, 500),
         sections: [{ source: 'external', title: EXTERNAL_TITLE, items: extItems }],
         conflicts: [],
         warnings: extWarnings,
         retrieval,
         external: { triggered: true, triggers: decision.triggers || [], quality: accepted[0].quality || {} },
         meta: {
-          model: 'web-search-fallback',
-          generator: 'external-search',
+          model: extGenerated ? 'dsh-headless' : 'web-search-fallback',
+          generator: extGenerated ? 'dsh' : 'external-search',
           prompt_version: 'answer-v1.3',
           retrieval_ms: Date.now() - started,
           generation_ms: 0,

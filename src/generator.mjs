@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
  * 它只接收证据包，不接收 Jwiki 写工具，也不自己检索。
  */
 export class DshHeadlessGenerator {
-  constructor({ bin = process.env.DSH_BIN || 'dsh', profile = 'headless', timeoutMs = 15000 } = {}) {
+  constructor({ bin = process.env.DSH_BIN || 'dsh', profile = 'headless', timeoutMs = 120000 } = {}) {
     this.bin = bin;
     this.profile = profile;
     this.timeoutMs = timeoutMs;
@@ -14,8 +14,18 @@ export class DshHeadlessGenerator {
 
   _prompt({ question, evidence }) {
     return [
-      '你是知识库问答生成器。只能使用下面 evidence 中的原文，不得补充外部知识。',
-      '输出严格 JSON：{"summary":"...","items":[{"text":"...","raw_id":"Dnnn","quote":"必须逐字出现在 evidence.raw 中"}]}',
+      '你是 Health Agent 的中文健康问答助手，回答要自然、专业、易懂，不要生硬地复述引文。',
+      '你可以使用以下知识库 MCP 工具核实事实（不要编造工具不存在）：',
+      '- mcp__health-kb__kb_list：列出知识库',
+      '- mcp__health-kb__kb_query：检索页面，参数 {"query":"...","kb":"primary","k":5}',
+      '- mcp__health-kb__kb_answer：按答案门返回带逐字引用的结构化答案',
+      '- mcp__health-kb__external_search：外部公开资料检索，参数 {"query":"...","limit":5}',
+      '回答要求：',
+      '1. 先调用 kb_query 或 kb_answer 核实知识库；如果知识库明确没有依据，再用 external_search，并明确标注外部资料未入库；',
+      '2. 只能基于工具返回结果和下面 evidence，不得补充未核实的事实；',
+      '3. 用自然语言直接回答问题：先给结论，再分点解释；避免“根据知识库/以下为引文”这种生硬开头；',
+      '4. 健康问题保留必要的就医提示；不要给出诊断、处方或剂量；',
+      '5. 最后输出严格 JSON（放在 ```json 代码块中）：{"summary":"完整自然语言回答","items":[]}。items 可以为空，由服务端附加知识库引用。',
       `问题：${question}`,
       `证据：${JSON.stringify(evidence)}`,
     ].join('\n');
