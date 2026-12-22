@@ -356,6 +356,17 @@ $('#chat').addEventListener('click', (e) => {
   if (rate) api('/api/feedback', { method: 'POST', body: JSON.stringify({ answer_id: rate.dataset.id, rating: rate.dataset.rate }) }).then(() => toast('已记录', 'good')).catch((e) => toast(e.message, 'bad'));
 });
 $('#new-chat').addEventListener('click', () => { state.chats = []; renderChat(); });
+function syncModeOptions() {
+  const open = $('#ask-form').classList.contains('options-open');
+  const btn = $('#mode-toggle');
+  btn.textContent = open ? '收起 ▴' : '选项 ▾';
+  btn.setAttribute('aria-expanded', String(open));
+}
+$('#mode-toggle').addEventListener('click', () => {
+  $('#ask-form').classList.toggle('options-open');
+  syncModeOptions();
+});
+syncModeOptions();
 function syncStyleBar() {
   $$('#style-bar .style-pill').forEach((b) => b.classList.toggle('active', b.dataset.style === state.style));
 }
