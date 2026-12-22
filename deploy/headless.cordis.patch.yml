@@ -26,7 +26,7 @@
   config:
     provider: ark
     model: deepseek-v4-1-flash-261214
-    reasoningEffort: high
+    reasoningEffort: low
 - insert:
     - id: mcp-health-kb
       name: "@deepseek-ai/dsh-mcp-client"
