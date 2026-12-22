@@ -27,8 +27,9 @@
   },
   "compileType": "miniprogram",
   "libVersion": "3.7.12",
-  "appid": "touristappid",
+  "appid": "wxbe4f6b8b708dde8d",
   "projectname": "Health Agent",
+  "cloudfunctionRoot": "cloudfunctions/",
   "miniprogramRoot": "./",
   "condition": {}
 }

@@ -17,8 +17,57 @@ function getToken() {
   return wx.getStorageSync(TOKEN_KEY) || '';
 }
 
+function cloudRequest(path, options = {}) {
+  const { method = 'GET', data = {}, auth = true, skipAuthRedirect = false } = options;
+  const map = {
+    '/api/auth/login': 'login',
+    '/api/auth/logout': 'logout',
+    '/api/kbs': 'kbs',
+    '/api/ask': 'ask',
+  };
+  const action = map[path];
+  if (!action) {
+    return Promise.reject({ code: 400, message: `云函数不支持该接口：${path}` });
+  }
+  if (!wx.cloud) {
+    return Promise.reject({ code: 500, message: '当前基础库不支持云开发，请升级微信/开发者工具' });
+  }
+  const token = getToken();
+  return new Promise((resolve, reject) => {
+    wx.cloud.callFunction({
+      name: 'healthProxy',
+      timeout: 60000,
+      data: { action, ...data, ...(auth && token ? { token } : {}) },
+      success(res) {
+        const r = (res && res.result) || {};
+        if (r.status === 401) {
+          clearSession();
+          if (!skipAuthRedirect) wx.reLaunch({ url: '/pages/login/login' });
+          reject({ code: 401, message: '登录已过期，请重新登录' });
+          return;
+        }
+        if (r.ok) {
+          resolve(r.data || {});
+          return;
+        }
+        if (r.status === 403 && r.must_change) {
+          reject({ code: 403, mustChange: true, message: '该账号需要先修改初始密码，请先在网页端完成改密后再登录' });
+          return;
+        }
+        reject({ code: r.status || 500, message: String(r.error || '云函数调用失败') });
+      },
+      fail(err) {
+        const msg = err && err.errMsg ? err.errMsg : '云函数不可用';
+        reject({ code: 0, message: `连接 Health Agent 云函数失败：${msg}` });
+      }
+    });
+  });
+}
+
 function request(path, options = {}) {
   const { method = 'GET', data = {}, auth = true, skipAuthRedirect = false } = options;
+  // 云环境未填写时自动回退到公网 IP 直连（仅开发者工具调试）；填写 CLOUD_ENV 后走云函数。
+  if (config.USE_CLOUD && config.CLOUD_ENV) return cloudRequest(path, options);
   const token = getToken();
   return new Promise((resolve, reject) => {
     const header = { 'content-type': 'application/json' };

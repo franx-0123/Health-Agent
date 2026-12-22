@@ -84,3 +84,33 @@ node scripts\wechat-ci.mjs
 ```
 
 成功后到微信公众平台 → 版本管理 → 开发版本 → 提交审核 → 审核通过 → 发布。
+
+## 七、云开发路线（当前 AppID 已切到 `wxbe4f6b8b708dde8d`）
+
+云开发路线不需要 HTTPS 域名，走 `wx.cloud.callFunction('healthProxy')`。
+
+**需要你本人操作：**
+
+1. 打开微信开发者工具并登录，导入 `wechat-miniprogram`；
+2. 点「云开发」→ 开通云开发 → 创建环境，记下环境 ID（形如 `cloud1-xxxxxxxx`）；
+3. 在微信开发者工具中右键 `cloudfunctions/healthProxy` →「上传并部署：云端安装依赖」；
+4. 在云开发控制台把 `healthProxy` 的超时时间调到 **60 秒**（默认 3 秒，DSH 回答约 20–60 秒，必须调）；
+5. 把环境 ID 填到 `config.js` 的 `CLOUD_ENV`：
+
+```js
+module.exports = {
+  USE_CLOUD: true,
+  CLOUD_ENV: 'cloud1-xxxxxxxx',
+  BASE_URL: 'http://101.42.44.195:8787'
+};
+```
+
+6. 重新编译，进入登录页，用 `user` 账号登录。
+
+说明：
+
+- `CLOUD_ENV` 为空时，代码自动回退到 `BASE_URL` 直连（仅开发者工具、勾选“不校验合法域名”时可用）；
+- 填写 `CLOUD_ENV` 后走云函数，不再需要 request 合法域名；
+- 云函数 `healthProxy` 会请求 `http://101.42.44.195:8787`，需要服务器和 8787 端口可达；
+- 云函数代码在 `cloudfunctions/healthProxy/index.js`，只代理 login/kbs/ask/logout，不暴露 admin/审核接口；
+- 云环境创建和云函数部署需要你的微信登录态；当前 CLI 服务端口关闭，无法自动化，需在开发者工具里操作或开启服务端口后由我继续。

@@ -1,0 +1,7 @@
+{
+  "name": "healthProxy",
+  "version": "1.0.0",
+  "description": "Health Agent cloud function proxy (login/kbs/ask/logout)",
+  "main": "index.js",
+  "dependencies": {}
+}
