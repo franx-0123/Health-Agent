@@ -9,6 +9,22 @@ const fmt = (iso) => {
 const pct = (v) => `${Math.round((Number(v) || 0) * 100)}%`;
 const roleName = (r) => ({ admin: '管理员', reviewer: '审核员', medical_reviewer: '医学审核', user: '普通用户' }[r] || r);
 const STYLE_LABELS = { standard: '标准', yujie: '御姐', mengnan: '猛男', loli: '萝莉', girlfriend: '女朋友' };
+const WAIT_LINES = [
+  '正在翻知识库的每一页…',
+  '把零散线索串成一条线…',
+  '给每个结论找一句原文撑腰…',
+  '正在把医学黑话翻译成人话…',
+  '喝口水，答案马上到…',
+  '思考使我快乐，也使我秃头…',
+  '认真想，不糊弄你…',
+  '知识库有点大，正在抄近路…',
+  '正在检查有没有答非所问…',
+  '快好了，再等我一下下…',
+  '正在给答案做最后一遍体检…',
+  '稳住，好答案值得多等几秒…',
+];
+let loadingTimer = null;
+let loadingStarted = 0;
 
 const state = {
   view: 'ask', user: null, chats: [], queue: [], queueStatus: 'pending_human',
@@ -24,7 +40,7 @@ const meta = {
 
 async function api(path, options = {}) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 110000);
+  const timer = setTimeout(() => ctrl.abort(), 130000);
   let r;
   try {
     r = await fetch(path, {
@@ -34,7 +50,7 @@ async function api(path, options = {}) {
       headers: { 'content-type': 'application/json', ...(options.headers || {}) },
     });
   } catch (e) {
-    if (e && e.name === 'AbortError') throw new Error('请求超时（约 110 秒），请稍后重试');
+    if (e && e.name === 'AbortError') throw new Error('请求超时（约 130 秒），请稍后重试');
     throw e;
   } finally {
     clearTimeout(timer);
@@ -95,13 +111,35 @@ function welcome() {
 }
 function renderChat() {
   const chat = $('#chat');
-  if (!state.chats.length) { chat.innerHTML = welcome(); return; }
+  if (!state.chats.length) { chat.innerHTML = welcome(); stopLoadingTicker(); return; }
   chat.innerHTML = state.chats.map((m) => {
     if (m.type === 'user') return `<div class="msg user"><div class="bubble">${esc(m.text)}</div></div>`;
-    if (m.type === 'loading') return `<div class="msg"><div class="bubble muted">AI 正在思考（约 20–40 秒）…</div></div>`;
+    if (m.type === 'loading') return `<div class="msg"><div class="bubble muted loading-card">
+      <div class="loading-head"><span class="loading-dot"></span><span>深度思考中</span><span class="loading-time" id="loading-time">已处理 0s</span></div>
+      <div class="loading-line" id="loading-line">${WAIT_LINES[0]}</div>
+    </div></div>`;
     return `<div class="msg">${answerHtml(m.answer)}</div>`;
   }).join('');
   scrollChatToBottom();
+  syncLoadingTicker();
+}
+
+function stopLoadingTicker() {
+  if (loadingTimer) { clearInterval(loadingTimer); loadingTimer = null; }
+}
+
+function syncLoadingTicker() {
+  if (!document.getElementById('loading-card')) { stopLoadingTicker(); return; }
+  if (loadingTimer) return;
+  loadingStarted = Date.now();
+  loadingTimer = setInterval(() => {
+    const line = document.getElementById('loading-line');
+    const time = document.getElementById('loading-time');
+    if (!line) { stopLoadingTicker(); return; }
+    const elapsed = Math.floor((Date.now() - loadingStarted) / 1000);
+    if (time) time.textContent = `已处理 ${elapsed}s`;
+    line.textContent = WAIT_LINES[Math.floor(elapsed / 2.4) % WAIT_LINES.length];
+  }, 500);
 }
 
 function scrollChatToBottom() {
@@ -151,7 +189,7 @@ function answerHtml(a) {
       ${(gate.errors || []).length ? `<div class="gate-note">${gate.errors.map(esc).join('；')}</div>` : ''}
     </div>
     <div class="answer-foot"><span>${esc(a.meta?.total_ms ?? '—')} ms · ${esc(a.meta?.prompt_version || '')}</span>
-      <div class="answer-actions"><button data-copy>复制</button><button data-rate="up" data-id="${esc(a.answer_id || '')}">有帮助</button><button data-rate="down" data-id="${esc(a.answer_id || '')}">没答到</button></div>
+      <div class="answer-actions">${a.retryQuestion ? `<button data-retry="${esc(a.retryQuestion)}">重试</button>` : ''}<button data-copy>复制</button><button data-rate="up" data-id="${esc(a.answer_id || '')}">有帮助</button><button data-rate="down" data-id="${esc(a.answer_id || '')}">没答到</button></div>
     </div></div>`;
 }
 async function ask(question) {
@@ -170,7 +208,7 @@ async function ask(question) {
     const message = /failed to fetch|networkerror|load failed|network request failed/i.test(raw)
       ? '请求没有完成：网络连接中断，或等待时间过长。请检查网络后重试；如果多次失败，告诉我发生时间，我查服务端日志。'
       : `请求失败：${raw || '未知错误'}`;
-    state.chats.push({ type: 'answer', answer: { decision: 'REFUSE', refusal_reason: 'REQUEST_FAILED', summary: message, sections: [], meta: {} } });
+    state.chats.push({ type: 'answer', answer: { decision: 'REFUSE', refusal_reason: 'REQUEST_FAILED', summary: message, sections: [], meta: {}, retryQuestion: question } });
     renderChat();
   }
 }
@@ -366,6 +404,7 @@ $('#ask-form').addEventListener('submit', (e) => { e.preventDefault(); ask($('#q
 $('#question').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask($('#question').value); } });
 $('#chat').addEventListener('click', (e) => {
   const q = e.target.closest('[data-q]'); if (q) return ask(q.dataset.q);
+  const retry = e.target.closest('[data-retry]'); if (retry) return ask(retry.dataset.retry);
   const copy = e.target.closest('[data-copy]'); if (copy) { navigator.clipboard?.writeText(copy.closest('.answer')?.innerText || ''); return toast('已复制', 'good'); }
   const rate = e.target.closest('[data-rate]');
   if (rate) api('/api/feedback', { method: 'POST', body: JSON.stringify({ answer_id: rate.dataset.id, rating: rate.dataset.rate }) }).then(() => toast('已记录', 'good')).catch((e) => toast(e.message, 'bad'));

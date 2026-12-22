@@ -99,7 +99,7 @@ export function createApp(options = {}) {
     userPassword: config.userPassword,
   });
   const generator = options.generator || (config.generator === 'dsh'
-    ? new DshHeadlessGenerator({ bin: config.dshBin, profile: config.dshProfile, timeoutMs: 120000 })
+    ? new DshHeadlessGenerator({ bin: config.dshBin, profile: config.dshProfile, timeoutMs: 75000 })
     : null);
   const review = options.review || new ReviewService({ store, jwiki, ingestFn: options.ingestFn || null });
 
