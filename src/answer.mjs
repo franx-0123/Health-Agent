@@ -8,6 +8,15 @@ function norm(s) {
   return String(s || '').replace(/\s+/g, '');
 }
 
+function clipText(text, max = 2000) {
+  const s = String(text || '').trim();
+  if (s.length <= max) return s;
+  const cut = s.slice(0, max);
+  const lastStop = Math.max(...['。', '！', '？', '；', '\n'].map((p) => cut.lastIndexOf(p)));
+  if (lastStop >= Math.floor(max * 0.5)) return cut.slice(0, lastStop + 1);
+  return `${cut.slice(0, max - 1)}…`;
+}
+
 function tokensOf(s) {
   const text = String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const out = new Set();
@@ -258,7 +267,7 @@ export async function answerQuestion({ question, result, decision, client, exter
               })),
             },
           });
-          if (String(g?.summary || '').trim()) extGenerated = String(g.summary).trim().slice(0, 3000);
+          if (String(g?.summary || '').trim()) extGenerated = clipText(g.summary, 3000);
         } catch (e) {
           extWarnings.push(`DSH 外部回答生成失败，回退外部摘要：${String(e.message || e).slice(0, 120)}`);
         }
@@ -268,7 +277,7 @@ export async function answerQuestion({ question, result, decision, client, exter
         channel,
         decision: 'EXTERNAL_ONLY',
         refusal_reason: null,
-        summary: extGenerated || accepted.map((c) => `${c.title || c.url}：${String(c.summary || '').replace(/\s+/g, ' ').slice(0, 180)}`).join('；').slice(0, 500),
+        summary: extGenerated || clipText(accepted.map((c) => `${c.title || c.url}：${String(c.summary || '').replace(/\s+/g, ' ')}`).join('；'), 1200),
         sections: [{ source: 'external', title: EXTERNAL_TITLE, items: extItems }],
         conflicts: [],
         warnings: extWarnings,
@@ -335,7 +344,7 @@ export async function answerQuestion({ question, result, decision, client, exter
     decision: sections.length > 1 ? 'BOTH' : 'INTERNAL_ONLY',
     refusal_reason: null,
     summary: generated?.summary && generationNote === 'dsh'
-      ? String(generated.summary).slice(0, 500)
+      ? clipText(generated.summary, 2000)
       : items.map((x) => String(x.text || '').trim()).filter(Boolean).slice(0, 2).join('；'),
     sections,
     conflicts: [],
