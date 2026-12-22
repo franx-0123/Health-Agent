@@ -28,7 +28,7 @@ function request(path, options = {}) {
       method,
       data,
       header,
-      timeout: 30000,
+      timeout: 60000,
       success(res) {
         const body = res.data || {};
         if (res.statusCode === 401) {
