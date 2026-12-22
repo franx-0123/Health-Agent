@@ -336,6 +336,33 @@ page {
   word-break: break-word;
 }
 
+.answer-text {
+  display: block;
+  font-size: 28rpx;
+  line-height: 1.72;
+  margin-top: 18rpx;
+  word-break: break-word;
+}
+
+.evidence-toggle {
+  margin-top: 22rpx;
+  padding: 14rpx 0 4rpx;
+  border-top: 1rpx solid #f0f1ee;
+  font-size: 24rpx;
+  color: #2f6fed;
+}
+
+.evidence-body {
+  margin-top: 10rpx;
+  background: #f7f8f6;
+  border-radius: 18rpx;
+  padding: 12rpx 14rpx;
+}
+
+.evidence-body .cite:last-child {
+  margin-bottom: 0;
+}
+
 .section {
   margin-top: 22rpx;
   padding-top: 18rpx;

@@ -94,14 +94,34 @@ function answerHtml(a) {
   const gate = a.gate || {};
   const decision = a.decision === 'REFUSE' ? `<span class="badge bad">${esc(a.refusal_reason || 'REFUSE')}</span>` : `<span class="badge ok">${esc(a.decision)}</span>`;
   const model = a.meta?.generator === 'dsh' ? 'DSH' : '抽取式';
-  const sections = (a.sections || []).map((s) => `<div class="section"><h4>${esc(s.title)}</h4>
-    ${(s.items || []).map((i) => `<div class="item">${i.text && !String(a.summary || '').includes(String(i.text).slice(0, 24)) ? `<p>${esc(i.text)}</p>` : ''}<div class="cites">
-      ${(i.citations || []).map((c) => `<div class="cite"><b>${esc(c.raw_id)}</b><span>${esc(c.quote)} <span class="muted">· ${esc(c.kb_name || '')} ${esc(c.page_title || '')}</span></span></div>`).join('')}
-      ${(i.sources || []).map((x) => `<div class="cite"><b>URL</b><span>${esc(x.url)} <span class="muted">· ${esc(x.published_at || '')}</span></span></div>`).join('')}
-    </div></div>`).join('')}</div>`).join('');
+  const summary = String(a.summary || '').trim();
+  const mainTexts = [];
+  const evidenceGroups = [];
+  let evidenceCount = 0;
+  for (const s of a.sections || []) {
+    for (const i of s.items || []) {
+      const text = String(i.text || '').trim();
+      if (text && !summary.includes(text.slice(0, 24)) && !mainTexts.includes(text)) mainTexts.push(text);
+      const rows = [];
+      for (const c of i.citations || []) {
+        rows.push(`<div class="cite"><b>${esc(c.raw_id)}</b><span>「${esc(c.quote)}」 <span class="muted">· ${esc(c.kb_name || '')} ${esc(c.page_title || '')}</span></span></div>`);
+      }
+      for (const x of i.sources || []) {
+        rows.push(`<div class="cite"><b>URL</b><span>${esc(x.url || '')} <span class="muted">· ${esc(x.published_at || '')}</span></span></div>`);
+      }
+      if (rows.length) {
+        evidenceCount += rows.length;
+        evidenceGroups.push(`<div class="evidence-group"><div class="evidence-quote">${esc(text || s.title || '')}</div>${rows.join('')}</div>`);
+      }
+    }
+  }
+  const answerTexts = mainTexts.map((t) => `<p class="answer-text">${esc(t)}</p>`).join('');
+  const evidence = evidenceCount
+    ? `<details class="evidence"><summary>查看依据（${evidenceCount} 条）</summary><div class="evidence-body">${evidenceGroups.join('')}</div></details>`
+    : '';
   return `<div class="bubble answer">
     <div class="answer-head">${decision}<span class="badge">${esc(model)}</span><span class="badge">V1–V6 ${gate.pass ? '通过' : '未过'}</span>${a.retrieval?.weak_evidence ? '<span class="badge">弱证据</span>' : ''}</div>
-    <div class="answer-body"><p class="summary">${esc(a.summary || '')}</p>${sections}
+    <div class="answer-body"><p class="summary">${esc(summary)}</p>${answerTexts}${evidence}
       ${(a.warnings || []).map((w) => `<div class="gate-note">${esc(w)}</div>`).join('')}
       ${(gate.errors || []).length ? `<div class="gate-note">${gate.errors.map(esc).join('；')}</div>` : ''}
     </div>
