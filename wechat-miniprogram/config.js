@@ -4,7 +4,7 @@
 module.exports = {
   // 云开发模式：走云函数 healthProxy，不再需要 request 合法域名。
   // 需先在微信开发者工具开通云开发，并把环境 ID 填到 CLOUD_ENV；留空则使用默认环境。
-  USE_CLOUD: true,
+  USE_CLOUD: false,
   CLOUD_ENV: 'prod-d9gco1c1u5f254905',
   BASE_URL: 'http://101.42.44.195:8787'
 };
