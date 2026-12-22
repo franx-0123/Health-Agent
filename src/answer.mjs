@@ -258,7 +258,9 @@ export async function answerQuestion({ question, result, decision, client, exter
     channel,
     decision: sections.length > 1 ? 'BOTH' : 'INTERNAL_ONLY',
     refusal_reason: null,
-    summary: generated?.summary && generationNote === 'dsh' ? String(generated.summary).slice(0, 500) : items[0].text,
+    summary: generated?.summary && generationNote === 'dsh'
+      ? String(generated.summary).slice(0, 500)
+      : items.map((x) => String(x.text || '').trim()).filter(Boolean).slice(0, 2).join('；'),
     sections,
     conflicts: [],
     warnings,
